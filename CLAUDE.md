@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Grateful** is a mobile-first Progressive Web App (PWA) for daily gratitude journaling, designed for individuals or couples. Users answer the daily prompt "What are three things about today you're grateful for?" and can optionally connect with a partner to view each other's entries.
 
-**Current Status:** Phase 1 complete (foundation setup). See `docs/PHASE1-COMPLETE.md` for details.
+**Current Status:** Phase 2 complete (authentication + proxy enablement). See `docs/PHASE2-COMPLETE.md` for details.
 
 ## Development Commands
 
@@ -55,17 +55,30 @@ This project uses `@supabase/ssr` with Next.js 16's async cookies API. There are
    - Always `await cookies()` before using
    - Includes try/catch on `setAll()` because Server Components are read-only
 
-3. **Proxy Client** (`lib/supabase/proxy.ts`) — Session refresh in `proxy.ts`
+3. **Proxy Client** (`lib/supabase/proxy.ts`) — Session refresh and route protection in `proxy.ts`
    - **Critical:** Always use `getUser()`, never `getSession()` on the server
    - `getUser()` revalidates the token with Supabase Auth; `getSession()` does not
+   - Redirect logic currently implemented:
+     - Unauthenticated users -> `/login` (except `/login` and `/auth`)
+     - Authenticated users visiting `/login` -> `/`
 
 ### Next.js 16 Proxy (Not Middleware)
 
 Next.js 16 replaces `middleware.ts` with `proxy.ts`:
 - Runs on Node.js runtime (not Edge)
 - Exports `proxy()` function (not `middleware()`)
-- Currently in pass-through mode until Phase 2 auth is implemented
-- When enabled, redirects unauthenticated users to `/login`
+- Currently enabled and calls `updateSession(request)`
+- Matcher excludes static assets and image/file extensions
+
+### Authentication (Phase 2)
+
+- **Route:** `/login` (`app/login/page.tsx`)
+- **Mode:** Email OTP, code-only flow
+- **Server actions:**
+  - `sendOtpAction` — sends OTP using Supabase Auth
+  - `verifyOtpAction` — verifies 6-digit OTP and creates session
+  - `signOutAction` — signs out and redirects to `/login`
+- **State handling:** email persisted in query params (`/login?email=...`) for flow resilience on refresh
 
 ### Database Schema
 
@@ -145,7 +158,7 @@ Custom theme in `app/globals.css` using `@theme` directive:
 The project follows a 7-phase plan (see `docs/plan.md`):
 
 1. ✅ **Project Setup & Foundation** — Complete
-2. 🔲 **Authentication** — Email OTP with Supabase Auth
+2. ✅ **Authentication** — Complete (Email OTP + proxy guard)
 3. 🔲 **Onboarding & Profile** — Display name, avatar upload, partner choice
 4. 🔲 **Core Journal** — Daily prompt, dynamic inputs, auto-save, date carousel
 5. 🔲 **Partner Matching** — Two-way handshake, accept/decline, visibility settings
@@ -179,23 +192,27 @@ Partner matching uses email addresses (not user IDs) because:
 app/
   globals.css                    # Tailwind 4 theme
   layout.tsx                     # Root layout with PWA metadata
-  page.tsx                       # Landing page
+  page.tsx                       # Authenticated starter home
   loading.tsx                    # Global loading state
   manifest.ts                    # PWA manifest
+  login/
+    actions.ts                   # Auth server actions
+    page.tsx                     # Login + OTP code flow
   components/
     service-worker-registrar.tsx # PWA service worker registration
+    sign-out-button.tsx          # Sign out form/button
 
 lib/
   supabase/
     client.ts                    # Browser Supabase client
     server.ts                    # Server Supabase client (async cookies)
-    proxy.ts                     # Session refresh utility
+    proxy.ts                     # Session refresh + route guard logic
 
-proxy.ts                         # Next.js 16 proxy (pass-through until Phase 2)
+proxy.ts                         # Next.js 16 proxy (enabled)
 
 public/
   sw.js                          # Service worker stub
-  icon-*.svg                     # PWA icons (placeholders)
+  icon-*.png                     # PWA icons
 
 supabase/
   migrations/                    # Database migrations (version-controlled)
@@ -206,7 +223,9 @@ docs/
   spec.md                        # Product specification
   plan.md                        # 7-phase implementation plan
   plan-phase1.md                 # Phase 1 detailed plan
+  plan-phase2.md                 # Phase 2 detailed plan
   PHASE1-COMPLETE.md             # Phase 1 completion checklist
+  PHASE2-COMPLETE.md             # Phase 2 completion checklist
 ```
 
 ## Environment Variables
@@ -221,11 +240,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
 
 ## Next Steps
 
-Before starting Phase 2:
-1. Link to Supabase project: `npm run db:link`
-2. Apply migrations: `npm run db:push` (includes storage bucket creation)
-3. Uncomment auth logic in `proxy.ts` (remove pass-through)
-4. Build `/login` page with email OTP flow
+Before starting Phase 3:
+1. Add onboarding route(s) and first-login detection using `profiles`
+2. Build profile setup (display name + optional avatar upload)
+3. Update post-login routing to onboarding-or-journal logic
 
 ## Mobile-First Design Principles
 

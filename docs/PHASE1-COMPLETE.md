@@ -67,18 +67,26 @@ grateful-cc-demo/
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
    ```
 
+   THIS IS DONE
+
 2. **Apply database migrations**:
    - Link to your Supabase project: `npm run db:link`
    - Push migrations: `npm run db:push`
    - This creates all tables, RLS policies, and the `avatars` storage bucket
 
+   THIS IS DONE
+
 3. **Enable the proxy** in `proxy.ts`:
    - Uncomment the import and `updateSession()` call
    - Remove the pass-through `NextResponse.next()`
 
+   THIS IS OUTSTANDING
+
 4. **Replace placeholder icons** in `public/`:
    - Replace `icon-192x192.svg` and `icon-512x512.svg` with PNG versions
    - Update `app/manifest.ts` to reference `.png` files
+
+   THIS IS DONE
 
 ---
 
@@ -98,4 +106,4 @@ grateful-cc-demo/
 - The proxy is currently disabled (pass-through mode) because `.env.local` has placeholder Supabase credentials
 - Service worker is a stub — full offline support with Serwist will be added in Phase 7
 - Icons are SVG placeholders — replace with proper PNG assets before production
-- Database schema is complete but not yet deployed to Supabase
+- Database schema is complete and deployed to Supabase

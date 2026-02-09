@@ -28,15 +28,23 @@ export async function updateSession(request: NextRequest) {
   // IMPORTANT: Always use getUser(), never getSession() on the server.
   // getUser() sends a request to Supabase Auth to revalidate the token.
   // getSession() does NOT revalidate and is not safe for server-side checks.
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-  if (
-    !user &&
-    !request.nextUrl.pathname.startsWith('/login') &&
-    !request.nextUrl.pathname.startsWith('/auth')
-  ) {
+  const pathname = request.nextUrl.pathname
+  const isLoginPath = pathname.startsWith('/login')
+  const isAuthPath = pathname.startsWith('/auth')
+
+  if (!user && !isLoginPath && !isAuthPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    return NextResponse.redirect(url)
+  }
+
+  if (user && isLoginPath) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/'
     return NextResponse.redirect(url)
   }
 
