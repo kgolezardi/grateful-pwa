@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:supabase.com)",
+      "WebFetch(domain:serwist.pages.dev)",
+      "Bash(npm view:*)",
+      "Bash(npx create-next-app@latest:*)",
+      "Bash(npm install:*)",
+      "Bash(/Users/kiarash/Desktop/grateful-cc-demo/public/icon-192x192.svg << 'EOF'\n<svg width=\"192\" height=\"192\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect width=\"192\" height=\"192\" fill=\"#d4913d\"/>\n  <text x=\"96\" y=\"120\" font-family=\"system-ui\" font-size=\"80\" fill=\"#fdf8f0\" text-anchor=\"middle\">G</text>\n</svg>\nEOF)",
+      "Bash(/Users/kiarash/Desktop/grateful-cc-demo/public/icon-512x512.svg << 'EOF'\n<svg width=\"512\" height=\"512\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect width=\"512\" height=\"512\" fill=\"#d4913d\"/>\n  <text x=\"256\" y=\"340\" font-family=\"system-ui\" font-size=\"220\" fill=\"#fdf8f0\" text-anchor=\"middle\">G</text>\n</svg>\nEOF)",
+      "Bash(curl:*)",
+      "Bash(npx eslint:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}

@@ -1,0 +1,237 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+**Grateful** is a mobile-first Progressive Web App (PWA) for daily gratitude journaling, designed for individuals or couples. Users answer the daily prompt "What are three things about today you're grateful for?" and can optionally connect with a partner to view each other's entries.
+
+**Current Status:** Phase 1 complete (foundation setup). See `docs/PHASE1-COMPLETE.md` for details.
+
+## Development Commands
+
+```bash
+# Start development server (Turbopack)
+npm run dev
+
+# Production build
+npm run build
+
+# Start production server
+npm start
+
+# Lint with ESLint
+npm run lint
+
+# Database migrations (Supabase)
+npm run db:link                    # Link to remote Supabase project (one-time)
+npm run db:push                    # Push local migrations to remote database
+npm run db:reset                   # Reset local database to match migrations
+npm run db:migration:new <name>    # Create a new migration file
+npm run db:migration:up            # Apply pending migrations locally
+```
+
+The dev server runs on `http://localhost:3000`.
+
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router, Turbopack)
+- **UI:** React 19, Tailwind CSS 4, Inter font
+- **Backend:** Supabase (PostgreSQL + Auth + Storage)
+- **Language:** TypeScript
+- **PWA:** Native Next.js support (manifest + service worker stub)
+
+## Architecture
+
+### Supabase Client Pattern (Next.js 16)
+
+This project uses `@supabase/ssr` with Next.js 16's async cookies API. There are **three** client creation patterns:
+
+1. **Browser Client** (`lib/supabase/client.ts`) — Use in Client Components
+   - `createBrowserClient()` from `@supabase/ssr`
+
+2. **Server Client** (`lib/supabase/server.ts`) — Use in Server Components, Server Actions, Route Handlers
+   - `createServerClient()` with async `cookies()` (Next.js 16 requirement)
+   - Always `await cookies()` before using
+   - Includes try/catch on `setAll()` because Server Components are read-only
+
+3. **Proxy Client** (`lib/supabase/proxy.ts`) — Session refresh in `proxy.ts`
+   - **Critical:** Always use `getUser()`, never `getSession()` on the server
+   - `getUser()` revalidates the token with Supabase Auth; `getSession()` does not
+
+### Next.js 16 Proxy (Not Middleware)
+
+Next.js 16 replaces `middleware.ts` with `proxy.ts`:
+- Runs on Node.js runtime (not Edge)
+- Exports `proxy()` function (not `middleware()`)
+- Currently in pass-through mode until Phase 2 auth is implemented
+- When enabled, redirects unauthenticated users to `/login`
+
+### Database Schema
+
+All tables use Row Level Security (RLS). Key tables:
+
+- **`profiles`** — One-to-one with `auth.users`. Auto-created on signup via trigger.
+- **`journal_entries`** — Stores daily gratitude items as JSONB array in `items` column
+  - Format: `[{ "text": "...", "position": 0 }, ...]`
+  - Unique constraint on `(user_id, entry_date)`
+  - Partners can read based on visibility settings
+- **`partner_connections`** — Two-way handshake for partner matching
+  - `target_email` used for pending requests (target may not have account yet)
+  - `target_id` filled when request is accepted
+  - `requester_visibility` and `target_visibility` control what each partner can see:
+    - `'all'` — see all entries (default)
+    - `'since_connection'` — only entries where `entry_date >= connected_at`
+
+**RLS Design Notes:**
+- Wrap `auth.uid()` in subselects: `(select auth.uid())` for performance
+- Multiple SELECT policies combine with OR logic
+- Partners can read entries only when `status = 'accepted'` and visibility allows
+
+### Database Migrations
+
+This project uses **Supabase migrations** for version-controlled schema changes. All database modifications should be done via migrations, not manual SQL execution.
+
+**Migration Workflow:**
+
+1. **Initial Setup** (one-time):
+   ```bash
+   npm run db:link
+   # Follow prompts to link to your Supabase project
+   ```
+
+2. **Apply Existing Migrations** (when cloning or updating):
+   ```bash
+   npm run db:push
+   # Pushes all migrations to remote database
+   ```
+
+3. **Create New Migration**:
+   ```bash
+   npm run db:migration:new add_feature_x
+   # Creates supabase/migrations/<timestamp>_add_feature_x.sql
+   # Write your SQL changes in this file
+   npm run db:push  # Apply to remote
+   ```
+
+4. **Local Development** (optional):
+   ```bash
+   npm run db:reset     # Reset local DB to match migrations
+   npm run db:migration:up  # Apply pending migrations to local DB
+   ```
+
+**Important:**
+- All schema changes must be in `supabase/migrations/`
+- Migrations are auto-timestamped and run in order
+- Storage buckets are created via migrations (see initial_schema.sql)
+
+### Tailwind CSS 4 Theme
+
+Custom theme in `app/globals.css` using `@theme` directive:
+- **Colors:** `warm-*` (amber), `sage-*` (green), `sand-*` (neutral)
+- **Font:** Inter via `next/font/google`
+- No `tailwind.config.js` — all config in CSS
+- Auto-discovers template files (no `content` array)
+
+### PWA Setup
+
+- **Manifest:** `app/manifest.ts` exports `MetadataRoute.Manifest`
+- **Service Worker:** `public/sw.js` (stub for Phase 1; full offline support in Phase 7)
+- **Registration:** `app/components/service-worker-registrar.tsx` client component
+- **iOS Support:** `appleWebApp` metadata in `app/layout.tsx`
+
+## Implementation Phases
+
+The project follows a 7-phase plan (see `docs/plan.md`):
+
+1. ✅ **Project Setup & Foundation** — Complete
+2. 🔲 **Authentication** — Email OTP with Supabase Auth
+3. 🔲 **Onboarding & Profile** — Display name, avatar upload, partner choice
+4. 🔲 **Core Journal** — Daily prompt, dynamic inputs, auto-save, date carousel
+5. 🔲 **Partner Matching** — Two-way handshake, accept/decline, visibility settings
+6. 🔲 **Partner Entries & Visibility** — View partner's journal based on preferences
+7. 🔲 **Polish & PWA Hardening** — Animations, offline support, iOS refinements
+
+## Key Design Decisions
+
+### Why JSONB for Journal Items?
+Gratitude items are stored as a JSONB array on `journal_entries` (not a separate table) because:
+- Items are always fetched with their entry (no independent queries)
+- Simple structure (text + position)
+- Typical list is 3–5 items
+- Atomic writes (entry + items in single INSERT/UPDATE)
+
+### Why Per-User Visibility?
+Each user independently controls what their partner can see of **their** entries:
+- `requester_visibility` — what the target can see of requester's entries
+- `target_visibility` — what the requester can see of target's entries
+This allows asymmetric visibility (e.g., Alice shares all with Bob, but Bob only shares recent with Alice).
+
+### Why Email-Based Matching?
+Partner matching uses email addresses (not user IDs) because:
+- The target user may not have an account yet when the request is sent
+- Allows showing "pending invitation" states
+- On acceptance, the system fills `target_id` and establishes the connection
+
+## File Structure
+
+```
+app/
+  globals.css                    # Tailwind 4 theme
+  layout.tsx                     # Root layout with PWA metadata
+  page.tsx                       # Landing page
+  loading.tsx                    # Global loading state
+  manifest.ts                    # PWA manifest
+  components/
+    service-worker-registrar.tsx # PWA service worker registration
+
+lib/
+  supabase/
+    client.ts                    # Browser Supabase client
+    server.ts                    # Server Supabase client (async cookies)
+    proxy.ts                     # Session refresh utility
+
+proxy.ts                         # Next.js 16 proxy (pass-through until Phase 2)
+
+public/
+  sw.js                          # Service worker stub
+  icon-*.svg                     # PWA icons (placeholders)
+
+supabase/
+  migrations/                    # Database migrations (version-controlled)
+    20260209203645_initial_schema.sql
+  config.toml                    # Supabase CLI configuration
+
+docs/
+  spec.md                        # Product specification
+  plan.md                        # 7-phase implementation plan
+  plan-phase1.md                 # Phase 1 detailed plan
+  PHASE1-COMPLETE.md             # Phase 1 completion checklist
+```
+
+## Environment Variables
+
+Required in `.env.local`:
+```
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
+```
+
+**Note:** Supabase now calls this the "publishable key" but the variable name uses `ANON_KEY` for compatibility with `@supabase/ssr`.
+
+## Next Steps
+
+Before starting Phase 2:
+1. Link to Supabase project: `npm run db:link`
+2. Apply migrations: `npm run db:push` (includes storage bucket creation)
+3. Uncomment auth logic in `proxy.ts` (remove pass-through)
+4. Build `/login` page with email OTP flow
+
+## Mobile-First Design Principles
+
+This is an iPhone-focused PWA:
+- All UI should work on mobile viewport first
+- Use `viewport-fit=cover` for safe area insets
+- Consider iOS keyboard behavior (inputs scroll into view)
+- Animations should feel native (smooth, purposeful)
+- Test on actual iPhone via "Add to Home Screen"
