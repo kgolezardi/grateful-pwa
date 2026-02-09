@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Grateful** is a mobile-first Progressive Web App (PWA) for daily gratitude journaling, designed for individuals or couples. Users answer the daily prompt "What are three things about today you're grateful for?" and can optionally connect with a partner to view each other's entries.
 
-**Current Status:** Phase 2 complete (authentication + proxy enablement). See `docs/PHASE2-COMPLETE.md` for details.
+**Current Status:** Phase 3 complete (onboarding + profile + onboarding-aware proxy guards). See `docs/PHASE3-COMPLETE.md` for details.
 
 ## Development Commands
 
@@ -61,6 +61,8 @@ This project uses `@supabase/ssr` with Next.js 16's async cookies API. There are
    - Redirect logic currently implemented:
      - Unauthenticated users -> `/login` (except `/login` and `/auth`)
      - Authenticated users visiting `/login` -> `/`
+     - Authenticated users with incomplete onboarding -> `/onboarding`
+     - Authenticated users with complete onboarding visiting `/onboarding` -> `/`
 
 ### Next.js 16 Proxy (Not Middleware)
 
@@ -79,6 +81,22 @@ Next.js 16 replaces `middleware.ts` with `proxy.ts`:
   - `verifyOtpAction` — verifies 6-digit OTP and creates session
   - `signOutAction` — signs out and redirects to `/login`
 - **State handling:** email persisted in query params (`/login?email=...`) for flow resilience on refresh
+
+### Onboarding & Profile (Phase 3)
+
+- **Routes:**
+  - `/onboarding` (`app/onboarding/page.tsx`) — two-step onboarding flow
+  - `/settings` (`app/settings/page.tsx`) — profile editing after onboarding
+- **Profile completion tracking:**
+  - `profiles` are auto-created on signup, so first-login detection uses `profiles.onboarding_completed` (not profile existence)
+  - `profiles.usage_mode` stores `'individual' | 'add_partner'`
+- **Server actions:**
+  - `completeOnboardingAction` — validates and saves display name/avatar/mode, marks onboarding complete
+  - `updateProfileAction` — updates profile fields in settings
+- **Avatar upload:**
+  - Client-side upload to Supabase Storage bucket `avatars`
+  - Path format: `{user_id}/avatar-{timestamp}.{ext}`
+  - Current app-level limit: 5 MB (`app/components/avatar-uploader.tsx`)
 
 ### Database Schema
 
@@ -100,6 +118,8 @@ All tables use Row Level Security (RLS). Key tables:
 - Wrap `auth.uid()` in subselects: `(select auth.uid())` for performance
 - Multiple SELECT policies combine with OR logic
 - Partners can read entries only when `status = 'accepted'` and visibility allows
+- Do **not** query `auth.users` directly in RLS policies for app tables; this can cause `42501 permission denied for table users` for authenticated API requests
+- For email-based checks in RLS, use JWT claims, e.g. `(select auth.jwt() ->> 'email')`, not a join/subquery against `auth.users`
 
 ### Database Migrations
 
@@ -159,7 +179,7 @@ The project follows a 7-phase plan (see `docs/plan.md`):
 
 1. ✅ **Project Setup & Foundation** — Complete
 2. ✅ **Authentication** — Complete (Email OTP + proxy guard)
-3. 🔲 **Onboarding & Profile** — Display name, avatar upload, partner choice
+3. ✅ **Onboarding & Profile** — Complete (display name, avatar upload, mode choice, settings page, onboarding-aware proxy)
 4. 🔲 **Core Journal** — Daily prompt, dynamic inputs, auto-save, date carousel
 5. 🔲 **Partner Matching** — Two-way handshake, accept/decline, visibility settings
 6. 🔲 **Partner Entries & Visibility** — View partner's journal based on preferences
@@ -192,15 +212,26 @@ Partner matching uses email addresses (not user IDs) because:
 app/
   globals.css                    # Tailwind 4 theme
   layout.tsx                     # Root layout with PWA metadata
-  page.tsx                       # Authenticated starter home
+  page.tsx                       # Authenticated home (onboarding-aware)
   loading.tsx                    # Global loading state
   manifest.ts                    # PWA manifest
   login/
     actions.ts                   # Auth server actions
     page.tsx                     # Login + OTP code flow
+  onboarding/
+    actions.ts                   # Onboarding server action
+    state.ts                     # Onboarding action state type/defaults
+    onboarding-form.tsx          # Two-step onboarding form
+    page.tsx                     # Onboarding route
+  settings/
+    actions.ts                   # Profile update server action
+    state.ts                     # Settings action state type/defaults
+    settings-form.tsx            # Profile settings form
+    page.tsx                     # Settings route
   components/
     service-worker-registrar.tsx # PWA service worker registration
     sign-out-button.tsx          # Sign out form/button
+    avatar-uploader.tsx          # Reusable avatar picker/uploader UI
 
 lib/
   supabase/
@@ -217,6 +248,8 @@ public/
 supabase/
   migrations/                    # Database migrations (version-controlled)
     20260209203645_initial_schema.sql
+    20260209221000_phase3_onboarding_profile.sql
+    20260209224500_fix_partner_connections_select_policy.sql
   config.toml                    # Supabase CLI configuration
 
 docs/
@@ -224,8 +257,10 @@ docs/
   plan.md                        # 7-phase implementation plan
   plan-phase1.md                 # Phase 1 detailed plan
   plan-phase2.md                 # Phase 2 detailed plan
+  plan-phase3.md                 # Phase 3 detailed plan
   PHASE1-COMPLETE.md             # Phase 1 completion checklist
   PHASE2-COMPLETE.md             # Phase 2 completion checklist
+  PHASE3-COMPLETE.md             # Phase 3 completion checklist
 ```
 
 ## Environment Variables
@@ -240,10 +275,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
 
 ## Next Steps
 
-Before starting Phase 3:
-1. Add onboarding route(s) and first-login detection using `profiles`
-2. Build profile setup (display name + optional avatar upload)
-3. Update post-login routing to onboarding-or-journal logic
+Before starting Phase 4:
+1. Build journal UI for the daily prompt with dynamic inputs (3 default + expand as needed)
+2. Add journal auto-save against `journal_entries`
+3. Implement date navigation (mobile-friendly carousel/swipe behavior)
+4. Keep onboarding/profile routes intact as pre-journal account setup
 
 ## Mobile-First Design Principles
 
@@ -253,3 +289,22 @@ This is an iPhone-focused PWA:
 - Consider iOS keyboard behavior (inputs scroll into view)
 - Animations should feel native (smooth, purposeful)
 - Test on actual iPhone via "Add to Home Screen"
+- Keep microcopy warm and playful everywhere (avoid dry/system-like wording)
+- Preserve clear action hierarchy: one primary CTA per view/step; secondary actions should be visually de-emphasized
+
+## Repeated Pitfalls to Avoid
+
+1. **`'use server'` file exports**
+   - In Next.js server action files, export async functions only.
+   - Move constants/types/initial form state to adjacent non-server modules (e.g. `state.ts`).
+
+2. **RLS references to `auth.users`**
+   - Avoid policy logic that directly queries `auth.users` from app-table policies.
+   - Prefer JWT claim checks for current user email/identity.
+
+3. **Onboarding state detection**
+   - Do not use “profile row exists” as onboarding completion signal.
+   - Always rely on `profiles.onboarding_completed`.
+
+4. **Multi-step form remount behavior**
+   - If a step unmounts/remounts upload components, pass current in-memory state (not initial props) to avoid losing selected avatar preview/value.
