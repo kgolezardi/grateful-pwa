@@ -35,6 +35,20 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname
+  const isPublicAssetPath =
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/sw.js' ||
+    pathname === '/favicon.ico' ||
+    pathname.startsWith('/_next/static') ||
+    pathname.startsWith('/_next/image') ||
+    /\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|map|txt|xml|woff|woff2|ttf|otf)$/i.test(
+      pathname
+    )
+
+  if (isPublicAssetPath) {
+    return supabaseResponse
+  }
+
   const isLoginPath = pathname.startsWith('/login')
   const isAuthPath = pathname.startsWith('/auth')
   const isOnboardingPath = pathname.startsWith('/onboarding')
