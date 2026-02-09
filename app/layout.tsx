@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#d4913d',
+  themeColor: '#10b981',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -39,7 +39,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="bg-warm-50 text-warm-900 font-sans antialiased min-h-screen safe-area">
+      <body className="bg-neutral-50 text-neutral-900 font-sans antialiased min-h-screen safe-area">
         <ServiceWorkerRegistrar />
         <div className="min-h-screen flex flex-col">
           {children}

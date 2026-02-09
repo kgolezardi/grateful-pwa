@@ -31,17 +31,17 @@ export default async function Home() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-4 rounded-2xl bg-white/80 p-6 shadow-sm ring-1 ring-warm-200 backdrop-blur">
-        <h1 className="text-3xl font-bold text-warm-800">Welcome back{profile.display_name ? `, ${profile.display_name}` : ''}</h1>
-        <p className="text-sm text-sand-700">You are signed in as:</p>
-        <p className="break-all text-sm font-medium text-warm-800">{user.email}</p>
-        <p className="text-sm text-sand-700">
+      <div className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-md">
+        <h1 className="text-3xl font-bold text-neutral-900">Welcome back{profile.display_name ? `, ${profile.display_name}` : ''}</h1>
+        <p className="text-sm text-neutral-600">You are signed in as:</p>
+        <p className="break-all text-sm font-medium text-neutral-900">{user.email}</p>
+        <p className="text-sm text-neutral-600">
           Mode: {profile.usage_mode === 'add_partner' ? 'Add partner' : 'Individual'}
         </p>
         <div className="flex items-center gap-2 pt-2">
           <Link
             href="/settings"
-            className="rounded-lg border border-warm-300 px-4 py-2 text-sm font-medium text-warm-800 transition hover:bg-warm-100"
+            className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
           >
             Settings
           </Link>

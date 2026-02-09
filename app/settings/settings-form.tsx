@@ -20,7 +20,7 @@ function SaveButton() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-lg bg-warm-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-warm-700 disabled:cursor-not-allowed disabled:bg-warm-400"
+      className="w-full rounded-lg bg-primary-500 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-primary-600 active:bg-primary-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
     >
       {pending ? 'Saving...' : 'Save changes'}
     </button>
@@ -43,7 +43,7 @@ export function SettingsForm({
   return (
     <form action={formAction} className="space-y-4">
       <div>
-        <label htmlFor="displayName" className="block text-sm font-medium text-warm-800">
+        <label htmlFor="displayName" className="block text-sm font-medium text-neutral-700">
           Display name
         </label>
         <input
@@ -54,14 +54,14 @@ export function SettingsForm({
           required
           minLength={2}
           maxLength={50}
-          className="mt-1 w-full rounded-lg border border-warm-300 bg-white px-3 py-2 text-warm-900 outline-none ring-warm-300 focus:ring-2"
+          className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-neutral-900 outline-none transition-all duration-150 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
         />
       </div>
 
       <AvatarUploader userId={userId} inputName="avatarUrl" initialValue={initialAvatarUrl} />
 
       <div>
-        <label htmlFor="usageMode" className="block text-sm font-medium text-warm-800">
+        <label htmlFor="usageMode" className="block text-sm font-medium text-neutral-700">
           Usage mode
         </label>
         <select
@@ -69,7 +69,7 @@ export function SettingsForm({
           name="usageMode"
           value={usageMode}
           onChange={(event) => setUsageMode(event.target.value as 'individual' | 'add_partner')}
-          className="mt-1 w-full rounded-lg border border-warm-300 bg-white px-3 py-2 text-warm-900 outline-none ring-warm-300 focus:ring-2"
+          className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-neutral-900 outline-none transition-all duration-150 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
         >
           <option value="individual">Continue as individual</option>
           <option value="add_partner">Add a partner</option>
@@ -80,10 +80,10 @@ export function SettingsForm({
 
       {state.status !== 'idle' && (
         <p
-          className={`rounded-lg px-3 py-2 text-sm ${
+          className={`rounded-lg px-4 py-3 text-sm ${
             state.status === 'error'
               ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
-              : 'bg-sage-50 text-sage-700 ring-1 ring-sage-200'
+              : 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
           }`}
           role={state.status === 'error' ? 'alert' : 'status'}
         >

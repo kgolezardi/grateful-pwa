@@ -3,36 +3,39 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-warm-50:  #fdf8f0;
-  --color-warm-100: #f9eeda;
-  --color-warm-200: #f2dbb5;
-  --color-warm-300: #e8c389;
-  --color-warm-400: #dda85e;
-  --color-warm-500: #d4913d;
-  --color-warm-600: #c67a32;
-  --color-warm-700: #a5612b;
-  --color-warm-800: #854e29;
-  --color-warm-900: #6d4124;
+  /* Primary: Emerald/Teal (welcoming, growth-oriented) */
+  --color-primary-50:  #ecfdf5;
+  --color-primary-100: #d1fae5;
+  --color-primary-200: #a7f3d0;
+  --color-primary-300: #6ee7b7;
+  --color-primary-400: #34d399;
+  --color-primary-500: #10b981;
+  --color-primary-600: #059669;
+  --color-primary-700: #047857;
+  --color-primary-800: #065f46;
+  --color-primary-900: #064e3b;
 
-  --color-sage-50:  #f4f7f4;
-  --color-sage-100: #e2eae1;
-  --color-sage-200: #c5d5c4;
-  --color-sage-300: #9fb89e;
-  --color-sage-400: #769875;
-  --color-sage-500: #567b55;
-  --color-sage-600: #436342;
-  --color-sage-700: #364f36;
-  --color-sage-800: #2d402d;
-  --color-sage-900: #253526;
+  /* Neutral: Cool gray (modern, clean) */
+  --color-neutral-50:  #f9fafb;
+  --color-neutral-100: #f3f4f6;
+  --color-neutral-200: #e5e7eb;
+  --color-neutral-300: #d1d5db;
+  --color-neutral-400: #9ca3af;
+  --color-neutral-500: #6b7280;
+  --color-neutral-600: #4b5563;
+  --color-neutral-700: #374151;
+  --color-neutral-800: #1f2937;
+  --color-neutral-900: #111827;
 
-  --color-sand-50:  #faf8f5;
-  --color-sand-100: #f0ece4;
-  --color-sand-200: #e0d8c8;
-  --color-sand-300: #cdc0a7;
-  --color-sand-400: #b8a485;
-  --color-sand-500: #a8906d;
-  --color-sand-600: #9b7f61;
-  --color-sand-700: #816852;
-  --color-sand-800: #6a5646;
-  --color-sand-900: #57473b;
+  /* Success: Reuse primary green */
+  --color-success-50:  #ecfdf5;
+  --color-success-100: #d1fae5;
+  --color-success-200: #a7f3d0;
+  --color-success-300: #6ee7b7;
+  --color-success-400: #34d399;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
+  --color-success-800: #065f46;
+  --color-success-900: #064e3b;
 }

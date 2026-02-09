@@ -20,7 +20,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-lg bg-warm-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-warm-700 disabled:cursor-not-allowed disabled:bg-warm-400"
+      className="w-full rounded-lg bg-primary-500 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-primary-600 active:bg-primary-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
     >
       {pending ? 'Sprinkling gratitude...' : "Let's begin!"}
     </button>
@@ -53,7 +53,7 @@ export function OnboardingForm({
       {step === 1 && (
         <div className="space-y-4">
           <div>
-            <label htmlFor="displayName-input" className="block text-sm font-medium text-warm-800">
+            <label htmlFor="displayName-input" className="block text-sm font-medium text-neutral-700">
               Display name
             </label>
             <input
@@ -63,7 +63,7 @@ export function OnboardingForm({
               required
               minLength={2}
               maxLength={50}
-              className="mt-1 w-full rounded-lg border border-warm-300 bg-white px-3 py-2 text-warm-900 outline-none ring-warm-300 focus:ring-2"
+              className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-neutral-900 outline-none transition-all duration-150 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
               placeholder="How should we call you?"
             />
           </div>
@@ -79,7 +79,7 @@ export function OnboardingForm({
             type="button"
             onClick={() => setStep(2)}
             disabled={!displayNameValid}
-            className="w-full rounded-lg bg-warm-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-warm-700 disabled:cursor-not-allowed disabled:bg-warm-400"
+            className="w-full rounded-lg bg-primary-500 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-primary-600 active:bg-primary-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
           >
             Next up: your style
           </button>
@@ -88,16 +88,16 @@ export function OnboardingForm({
 
       {step === 2 && (
         <div className="space-y-4">
-          <p className="text-sm font-medium text-warm-800">How should Grateful show up for you right now?</p>
+          <p className="text-sm font-medium text-neutral-700">How should Grateful show up for you right now?</p>
 
-          <div className="grid gap-2">
+          <div className="grid gap-3">
             <button
               type="button"
               onClick={() => setUsageMode('individual')}
-              className={`rounded-lg border px-3 py-3 text-left text-sm transition ${
+              className={`rounded-lg border-2 px-4 py-3 text-left text-sm transition-all duration-150 ${
                 usageMode === 'individual'
-                  ? 'border-warm-500 bg-warm-100 text-warm-900'
-                  : 'border-warm-300 bg-white text-warm-800 hover:bg-warm-50'
+                  ? 'border-primary-500 bg-primary-50 text-primary-700'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
               }`}
             >
               Continue as individual
@@ -105,10 +105,10 @@ export function OnboardingForm({
             <button
               type="button"
               onClick={() => setUsageMode('add_partner')}
-              className={`rounded-lg border px-3 py-3 text-left text-sm transition ${
+              className={`rounded-lg border-2 px-4 py-3 text-left text-sm transition-all duration-150 ${
                 usageMode === 'add_partner'
-                  ? 'border-warm-500 bg-warm-100 text-warm-900'
-                  : 'border-warm-300 bg-white text-warm-800 hover:bg-warm-50'
+                  ? 'border-primary-500 bg-primary-50 text-primary-700'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
               }`}
             >
               Add a partner
@@ -119,7 +119,7 @@ export function OnboardingForm({
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="w-1/2 rounded-lg border border-warm-300 px-4 py-3 text-sm font-medium text-warm-800 transition hover:bg-warm-100"
+              className="w-1/2 rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
             >
               Back
             </button>
@@ -131,7 +131,7 @@ export function OnboardingForm({
       )}
 
       {state.status === 'error' && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200" role="alert">
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200" role="alert">
           {state.message}
         </p>
       )}

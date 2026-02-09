@@ -31,9 +31,9 @@ export default async function OnboardingPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl bg-white/80 p-6 shadow-sm ring-1 ring-warm-200 backdrop-blur">
-        <h1 className="text-3xl font-bold text-warm-800">Welcome to Grateful</h1>
-        <p className="mt-2 text-sm text-sand-700">Let&apos;s shape your cozy gratitude corner.</p>
+      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-md">
+        <h1 className="text-3xl font-bold text-neutral-900">Welcome to Grateful</h1>
+        <p className="mt-2 text-sm text-neutral-600">Let&apos;s shape your cozy gratitude corner.</p>
 
         <div className="mt-6">
           <OnboardingForm

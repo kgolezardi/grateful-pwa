@@ -158,13 +158,33 @@ This project uses **Supabase migrations** for version-controlled schema changes.
 - Migrations are auto-timestamped and run in order
 - Storage buckets are created via migrations (see initial_schema.sql)
 
-### Tailwind CSS 4 Theme
+### Tailwind CSS 4 Theme & Design System
 
 Custom theme in `app/globals.css` using `@theme` directive:
-- **Colors:** `warm-*` (amber), `sage-*` (green), `sand-*` (neutral)
+- **Colors:**
+  - `primary-*` (emerald/teal #10b981) — Primary actions, CTAs, success states
+  - `neutral-*` (cool gray) — Text hierarchy, backgrounds, surfaces
+  - `success-*` (reuses primary green) — Success messages and confirmations
 - **Font:** Inter via `next/font/google`
+- **Page background:** `bg-neutral-50` (light gray)
+- **Surface background:** `bg-white` on cards with `shadow-md` (no borders)
 - No `tailwind.config.js` — all config in CSS
 - Auto-discovers template files (no `content` array)
+
+**Design System Patterns:**
+- **Spacing Scale:** 4px base unit (p-2 = 8px, p-3 = 12px, p-4 = 16px, p-6 = 24px)
+- **Border Radius:** Cards use `rounded-xl` (16px), inputs/buttons use `rounded-lg` (12px)
+- **Shadows:** iOS-style layered shadows (`shadow-md` on cards, `shadow-sm` on buttons, `shadow-lg` on avatars)
+- **Buttons:**
+  - Primary: `bg-primary-500 hover:bg-primary-600` with `shadow-sm`
+  - Secondary: `bg-neutral-100 hover:bg-neutral-200` (filled, no border)
+  - Disabled: `bg-neutral-200 text-neutral-400` (low contrast)
+- **Inputs:** `border-neutral-300` with `focus:border-primary-500 focus:ring-4 focus:ring-primary-100`
+- **Typography Hierarchy:**
+  - Headings: `text-neutral-900` (dark)
+  - Body: `text-neutral-600` (medium)
+  - Helper text: `text-neutral-500` (light)
+  - Labels: `text-neutral-700 font-medium`
 
 ### PWA Setup
 

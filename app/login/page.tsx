@@ -26,7 +26,7 @@ function SubmitButton({
   return (
     <button
       type="submit"
-      className="w-full rounded-lg bg-warm-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-warm-700 disabled:cursor-not-allowed disabled:bg-warm-400"
+      className="w-full rounded-lg bg-primary-500 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-primary-600 active:bg-primary-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
       disabled={pending || disabled}
     >
       {pending ? pendingLabel : idleLabel}
@@ -157,14 +157,14 @@ export default function LoginPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl bg-white/80 p-6 shadow-sm ring-1 ring-warm-200 backdrop-blur">
-        <h1 className="text-3xl font-bold text-warm-800">Sign in to Grateful</h1>
-        <p className="mt-2 text-sm text-sand-700">Use your email to get a 6-digit code. No password needed.</p>
+      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-md">
+        <h1 className="text-3xl font-bold text-neutral-900">Sign in to Grateful</h1>
+        <p className="mt-2 text-sm text-neutral-600">Use your email to get a 6-digit code. No password needed.</p>
 
         <div className="mt-6 space-y-4">
           {!isVerifyStep && (
-            <form action={sendFormAction} className="space-y-3">
-              <label htmlFor="email" className="block text-sm font-medium text-warm-800">
+            <form action={sendFormAction} className="space-y-4">
+              <label htmlFor="email" className="block text-sm font-medium text-neutral-700">
                 Email
               </label>
               <input
@@ -175,7 +175,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="w-full rounded-lg border border-warm-300 bg-white px-3 py-2 text-warm-900 outline-none ring-warm-300 focus:ring-2"
+                className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-neutral-900 outline-none transition-all duration-150 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
                 placeholder="you@example.com"
               />
               <SubmitButton idleLabel="Send code" pendingLabel="Sending code..." />
@@ -183,16 +183,16 @@ export default function LoginPage() {
           )}
 
           {isVerifyStep && (
-            <form action={verifyFormAction} className="space-y-3">
+            <form action={verifyFormAction} className="space-y-4">
               <input type="hidden" name="email" value={emailFromQuery} />
               <input type="hidden" name="token" value={token} />
 
               <div>
-                <p className="text-sm text-sand-700">Code sent to:</p>
-                <p className="font-medium text-warm-800">{emailFromQuery}</p>
+                <p className="text-sm text-neutral-600">Code sent to:</p>
+                <p className="font-medium text-neutral-900">{emailFromQuery}</p>
               </div>
 
-              <label htmlFor="otp-digit-0" className="block text-sm font-medium text-warm-800">
+              <label htmlFor="otp-digit-0" className="block text-sm font-medium text-neutral-700">
                 6-digit code
               </label>
               <div className="flex items-center justify-between gap-2">
@@ -213,7 +213,7 @@ export default function LoginPage() {
                     onPaste={(event) => handleOtpPaste(index, event)}
                     onFocus={(event) => event.currentTarget.select()}
                     aria-label={`Digit ${index + 1}`}
-                    className="h-12 w-11 rounded-lg border border-warm-300 bg-white text-center text-xl font-semibold text-warm-900 outline-none ring-warm-300 transition focus:border-warm-500 focus:ring-2"
+                    className="h-12 w-11 rounded-lg border border-neutral-300 bg-white text-center text-xl font-semibold text-neutral-900 outline-none transition-all duration-150 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
                   />
                 ))}
               </div>
@@ -227,7 +227,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={resetToEmailStep}
-                className="w-full rounded-lg border border-warm-300 px-4 py-3 text-sm font-medium text-warm-800 transition hover:bg-warm-100"
+                className="w-full rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
               >
                 Use a different email
               </button>
@@ -240,8 +240,8 @@ export default function LoginPage() {
                 isError
                   ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
                   : isSuccess
-                    ? 'bg-sage-50 text-sage-700 ring-1 ring-sage-200'
-                    : 'bg-warm-50 text-warm-700 ring-1 ring-warm-200'
+                    ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
+                    : 'bg-neutral-50 text-neutral-700 ring-1 ring-neutral-200'
               }`}
               role={isError ? 'alert' : 'status'}
             >

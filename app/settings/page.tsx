@@ -33,9 +33,9 @@ export default async function SettingsPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl bg-white/80 p-6 shadow-sm ring-1 ring-warm-200 backdrop-blur">
-        <h1 className="text-3xl font-bold text-warm-800">Settings</h1>
-        <p className="mt-2 text-sm text-sand-700">Update your profile information.</p>
+      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-md">
+        <h1 className="text-3xl font-bold text-neutral-900">Settings</h1>
+        <p className="mt-2 text-sm text-neutral-600">Update your profile information.</p>
 
         <div className="mt-6">
           <SettingsForm
@@ -49,7 +49,7 @@ export default async function SettingsPage() {
         <div className="mt-6 flex items-center gap-2">
           <Link
             href="/"
-            className="rounded-lg border border-warm-300 px-4 py-2 text-sm font-medium text-warm-800 transition hover:bg-warm-100"
+            className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
           >
             Back to home
           </Link>

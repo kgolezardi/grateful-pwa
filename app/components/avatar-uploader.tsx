@@ -20,7 +20,7 @@ function getFileExt(filename: string) {
 
 function AvatarPlaceholder() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-12 w-12 text-warm-400">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-12 w-12 text-neutral-400">
       <path
         fill="currentColor"
         d="M12 12a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm0 2.25c-4.7 0-8.5 2.78-8.5 6.21 0 .57.46 1.04 1.04 1.04h14.92c.58 0 1.04-.47 1.04-1.04 0-3.43-3.8-6.21-8.5-6.21Z"
@@ -137,13 +137,13 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
   }
 
   return (
-    <div className="rounded-2xl border border-warm-200 bg-gradient-to-b from-white to-warm-50 p-4 shadow-sm">
+    <div className="rounded-xl bg-neutral-50 p-4">
       <input type="hidden" name={inputName} value={avatarUrl} />
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-warm-800">Profile photo</p>
-          <p className="text-xs text-sand-700">Optional. PNG, JPG, WEBP up to 5 MB.</p>
+          <p className="text-sm font-semibold text-neutral-800">Profile photo</p>
+          <p className="text-xs text-neutral-600">Optional. PNG, JPG, WEBP up to 5 MB.</p>
         </div>
       </div>
 
@@ -151,7 +151,7 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
 
       <div className="mt-4 flex flex-col items-center gap-3">
         <div className="relative">
-          <div className="relative h-28 w-28 overflow-hidden rounded-full border-4 border-white bg-warm-100 shadow-md ring-2 ring-warm-200">
+          <div className="relative h-28 w-28 overflow-hidden rounded-full border-4 border-white bg-neutral-100 shadow-lg">
             {previewUrl ? (
               <Image src={previewUrl} alt="Avatar preview" fill sizes="112px" unoptimized className="object-cover" />
             ) : (
@@ -161,7 +161,7 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
             )}
 
             {isUploading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/85 text-xs font-semibold text-warm-700">
+              <div className="absolute inset-0 flex items-center justify-center bg-white/85 text-xs font-semibold text-neutral-700">
                 Uploading...
               </div>
             )}
@@ -169,19 +169,19 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
 
           <label
             htmlFor={inputId}
-            className="absolute -bottom-1 -right-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-warm-600 text-white shadow-md transition hover:bg-warm-700"
+            className="absolute -bottom-1 -right-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary-500 text-white shadow-md transition hover:bg-primary-600"
             aria-label={previewUrl ? 'Change photo' : 'Upload photo'}
           >
             <CameraIcon />
           </label>
         </div>
 
-        <p className="text-center text-sm text-sand-700">{statusText}</p>
+        <p className="text-center text-sm text-neutral-600">{statusText}</p>
 
         <div className="flex w-full items-center gap-2">
           <label
             htmlFor={inputId}
-            className="flex-1 cursor-pointer rounded-xl border border-warm-300 bg-white px-3 py-2 text-center text-sm font-semibold text-warm-800 transition hover:bg-warm-100"
+            className="flex-1 cursor-pointer rounded-lg bg-neutral-100 px-3 py-2 text-center text-sm font-semibold text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
           >
             {previewUrl ? 'Swap photo' : 'Add photo'}
           </label>
@@ -190,7 +190,7 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
             type="button"
             onClick={clearAvatar}
             disabled={!previewUrl}
-            className="rounded-xl border border-warm-300 px-3 py-2 text-sm font-medium text-warm-800 transition hover:bg-warm-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Remove
           </button>
