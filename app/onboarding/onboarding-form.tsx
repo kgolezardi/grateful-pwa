@@ -6,6 +6,7 @@ import { useFormStatus } from 'react-dom'
 import { acknowledgeMatchAction } from '@/app/actions/partner'
 import { MatchScreen } from '@/app/components/match-screen'
 import { AvatarUploader } from '@/app/components/avatar-uploader'
+import { Toast } from '@/app/components/toast'
 import { completeOnboardingAction } from './actions'
 import { initialOnboardingState, type OnboardingActionState } from './state'
 
@@ -47,6 +48,7 @@ export function OnboardingForm({
   const [partnerEmail, setPartnerEmail] = useState('')
   const [screenBusy, setScreenBusy] = useState(false)
   const [screenError, setScreenError] = useState('')
+  const [dismissedToastKey, setDismissedToastKey] = useState<string | null>(null)
   const screenMode =
     state.status === 'success_matched'
       ? 'match'
@@ -59,6 +61,8 @@ export function OnboardingForm({
   const displayNameValid = displayName.trim().length >= 2 && displayName.trim().length <= 50
   const partnerEmailValid = /\S+@\S+\.\S+/.test(partnerEmail.trim())
   const canSubmit = onboardingIntent === 'individual' || partnerEmailValid
+  const toastMessage = state.status === 'error' ? state.message : screenError
+  const toastKey = toastMessage ? `error:${toastMessage}` : null
 
   async function handleOutcomeContinue() {
     if (!screenMode) {
@@ -194,11 +198,6 @@ export function OnboardingForm({
           </div>
         )}
 
-        {state.status === 'error' && (
-          <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200" role="alert">
-            {state.message}
-          </p>
-        )}
       </form>
 
       <MatchScreen
@@ -214,10 +213,14 @@ export function OnboardingForm({
         primaryLabel={screenBusy ? 'Just a second...' : undefined}
       />
 
-      {screenError ? (
-        <p className="fixed bottom-6 left-1/2 z-[90] w-[min(92vw,420px)] -translate-x-1/2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">
-          {screenError}
-        </p>
+      {toastKey && dismissedToastKey !== toastKey ? (
+        <Toast
+          message={toastMessage}
+          variant="error"
+          onDismiss={() => {
+            setDismissedToastKey(toastKey)
+          }}
+        />
       ) : null}
     </>
   )

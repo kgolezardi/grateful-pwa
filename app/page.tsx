@@ -95,7 +95,6 @@ export default async function Home() {
       initialPartnerEntry={initialPartnerEntry}
       todayIso={todayIso}
       initialOffline={false}
-      initialLastSyncedAt={new Date().toISOString()}
     />
   )
 }

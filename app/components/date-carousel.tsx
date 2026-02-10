@@ -1,5 +1,7 @@
 'use client'
 
+import { formatDateLabel } from '@/app/lib/date-label'
+
 type DateCarouselProps = {
   dates: string[]
   selectedDate: string
@@ -8,21 +10,6 @@ type DateCarouselProps = {
   onSelectDate: (dateIso: string) => void
   onGoPrevious: () => void
   onGoNext: () => void
-}
-
-function formatDateLabel(dateIso: string, todayIso: string) {
-  if (dateIso === todayIso) {
-    return 'Today'
-  }
-
-  const yesterday = new Date(`${todayIso}T00:00:00`)
-  yesterday.setDate(yesterday.getDate() - 1)
-  if (dateIso === yesterday.toISOString().slice(0, 10)) {
-    return 'Yesterday'
-  }
-
-  const date = new Date(`${dateIso}T12:00:00`)
-  return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 export function DateCarousel({

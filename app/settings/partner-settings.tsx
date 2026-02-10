@@ -11,6 +11,7 @@ import {
   withdrawPartnerRequestAction,
 } from '@/app/actions/partner'
 import { PartnerRequestsList } from '@/app/components/partner-requests-list'
+import { Toast } from '@/app/components/toast'
 import { VisibilityChoice } from '@/app/components/visibility-choice'
 import type { PartnerStatePayload, VisibilityPreference } from '@/app/types/partner'
 
@@ -22,6 +23,8 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
   const [partnerState, setPartnerState] = useState<PartnerStatePayload>(initialPartnerState)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [messageKind, setMessageKind] = useState<'success' | 'error'>('success')
+  const [dismissedToastKey, setDismissedToastKey] = useState<string | null>(null)
   const [partnerEmail, setPartnerEmail] = useState('')
   const [manualEntryOpen, setManualEntryOpen] = useState(false)
   const [visibility, setVisibility] = useState<VisibilityPreference>(
@@ -31,6 +34,7 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
     partnerState.mode === 'couple' &&
     !!partnerState.connection &&
     visibility !== partnerState.connection.myVisibilityForPartner
+  const shouldShowSaveVisibility = isVisibilityDirty && !busy
 
   const refresh = useCallback(async () => {
     const next = await loadPartnerStateAction()
@@ -47,58 +51,73 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
     setMessage('')
 
     const result = await mutation()
+    setMessageKind(result.status)
     setMessage(result.message)
     await refresh()
     setBusy(false)
   }
+  const toastKey = message ? `${messageKind}:${message}` : null
 
   return (
-    <section className="mt-7 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-neutral-200">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-neutral-900">Partner</h2>
-        {partnerState.mode === 'individual' &&
-        !partnerState.outgoingRequest &&
-        partnerState.incomingRequests.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setManualEntryOpen((prev) => !prev)}
-            disabled={busy}
-            className="min-h-9 rounded-lg bg-transparent px-1 text-sm font-medium text-neutral-600 underline decoration-neutral-400 underline-offset-2 transition hover:text-neutral-900 disabled:cursor-not-allowed disabled:text-neutral-400"
-          >
-            {manualEntryOpen ? 'Hide email entry' : 'Enter partner email myself'}
-          </button>
-        ) : null}
-      </div>
+    <>
+      <section className="mt-7 rounded-3xl bg-white px-4 pb-3 pt-4 shadow-sm ring-1 ring-neutral-200">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-neutral-900">Partner</h2>
+          {partnerState.mode === 'individual' &&
+          !partnerState.outgoingRequest &&
+          partnerState.incomingRequests.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setManualEntryOpen((prev) => !prev)}
+              disabled={busy}
+              className="min-h-9 rounded-lg bg-transparent px-1 text-sm font-medium text-neutral-600 underline decoration-neutral-400 underline-offset-2 transition hover:text-neutral-900 disabled:cursor-not-allowed disabled:text-neutral-400"
+            >
+              {manualEntryOpen ? 'Hide email entry' : 'Enter partner email myself'}
+            </button>
+          ) : null}
+        </div>
 
-      {partnerState.mode === 'couple' && partnerState.connection ? (
-        <div className="mt-4 space-y-3">
+        {partnerState.mode === 'couple' && partnerState.connection ? (
+          <div className="mt-2">
           <div className="rounded-2xl bg-neutral-50 p-3 ring-1 ring-neutral-200">
             <p className="text-sm font-semibold text-neutral-900">Connected with {partnerState.connection.partnerName}</p>
             <p className="text-xs text-neutral-500">{partnerState.connection.partnerEmail}</p>
           </div>
 
-          <VisibilityChoice
-            label="Partner can see"
-            value={visibility}
-            onChange={setVisibility}
-            disabled={busy}
-          />
+          <div className="mt-3">
+            <VisibilityChoice
+              label="What they'll see"
+              value={visibility}
+              onChange={setVisibility}
+              disabled={busy}
+            />
+          </div>
 
-          <button
-            type="button"
-            disabled={busy || !isVisibilityDirty}
-            onClick={() => {
-              void runMutation(async () => {
-                const formData = new FormData()
-                formData.set('connectionId', partnerState.connection!.id)
-                formData.set('myVisibilityForPartner', visibility)
-                return updateConnectionVisibilityAction(formData)
-              })
-            }}
-            className="min-h-10 w-full rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+          <div
+            aria-hidden={!shouldShowSaveVisibility}
+            className={[
+              'overflow-hidden transition-all duration-200 ease-out',
+              shouldShowSaveVisibility
+                ? 'mt-3 max-h-14 translate-y-0 opacity-100'
+                : 'pointer-events-none max-h-0 -translate-y-1 opacity-0',
+            ].join(' ')}
           >
-            Save visibility
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                void runMutation(async () => {
+                  const formData = new FormData()
+                  formData.set('connectionId', partnerState.connection!.id)
+                  formData.set('myVisibilityForPartner', visibility)
+                  return updateConnectionVisibilityAction(formData)
+                })
+              }}
+              className="min-h-10 w-full rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-600"
+              tabIndex={shouldShowSaveVisibility ? 0 : -1}
+            >
+              Save visibility
+            </button>
+          </div>
 
           <button
             type="button"
@@ -114,16 +133,22 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
                 return removePartnerConnectionAction(formData)
               })
             }}
-            className="min-h-10 w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400"
+            className="mt-3 min-h-10 w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-400"
           >
             Remove connection
           </button>
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      {partnerState.mode === 'individual' && partnerState.outgoingRequest ? (
-        <div className="mt-4 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-200">
-          <p className="text-sm font-semibold text-amber-900">Waiting for {partnerState.outgoingRequest.targetEmail}</p>
+        {partnerState.mode === 'individual' && partnerState.outgoingRequest ? (
+          <div className="mt-2 px-3 pb-3 pt-1">
+          <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_0_3px_rgba(251,191,36,0.25)] animate-pulse [animation-duration:3s]"
+            />
+            Waiting for {partnerState.outgoingRequest.targetEmail}
+          </p>
           <p className="mt-1 text-xs text-amber-800">We&apos;re still waiting on their side. You can withdraw any time.</p>
           <button
             type="button"
@@ -143,13 +168,13 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
           >
             Withdraw request
           </button>
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      {partnerState.mode === 'individual' &&
-      !partnerState.outgoingRequest &&
-      partnerState.incomingRequests.length === 0 ? (
-        <div className="mt-4 space-y-3">
+        {partnerState.mode === 'individual' &&
+        !partnerState.outgoingRequest &&
+        partnerState.incomingRequests.length === 0 ? (
+          <div className="mt-2 space-y-3">
           <div>
             <label htmlFor="partnerEmail" className="text-xs font-semibold text-neutral-700">
               Partner email
@@ -166,7 +191,7 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
           </div>
 
           <VisibilityChoice
-            label="After you two connect, they can see"
+            label="What they'll see"
             value={visibility}
             onChange={setVisibility}
             disabled={busy}
@@ -198,13 +223,13 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
             Bring us together
           </button>
 
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      {partnerState.mode === 'individual' &&
-      !partnerState.outgoingRequest &&
-      partnerState.incomingRequests.length > 0 ? (
-        <div className="mt-4">
+        {partnerState.mode === 'individual' &&
+        !partnerState.outgoingRequest &&
+        partnerState.incomingRequests.length > 0 ? (
+          <div className="mt-2">
           <PartnerRequestsList
             requests={partnerState.incomingRequests}
             isBusy={busy}
@@ -246,8 +271,19 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
               })
             }}
           />
-        </div>
+          </div>
+        ) : null}
+      </section>
+
+      {toastKey && dismissedToastKey !== toastKey ? (
+        <Toast
+          message={message}
+          variant={messageKind === 'error' ? 'error' : 'success'}
+          onDismiss={() => {
+            setDismissedToastKey(toastKey)
+          }}
+        />
       ) : null}
-    </section>
+    </>
   )
 }

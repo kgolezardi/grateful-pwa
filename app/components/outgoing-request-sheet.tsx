@@ -4,7 +4,6 @@ type OutgoingRequestSheetProps = {
   open: boolean
   targetEmail: string
   isBusy: boolean
-  message: string
   onClose: () => void
   onWithdraw: () => void
 }
@@ -13,25 +12,32 @@ export function OutgoingRequestSheet({
   open,
   targetEmail,
   isBusy,
-  message,
   onClose,
   onWithdraw,
 }: OutgoingRequestSheetProps) {
-  if (!open) {
-    return null
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-900/40 px-4 pb-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-screen-sm rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-neutral-200">
+    <div
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-neutral-900/40 px-4 pb-4 transition-opacity duration-200 ease-out ${
+        open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+      }`}
+      role="dialog"
+      aria-modal="true"
+      aria-hidden={!open}
+      onClick={(event) => {
+        if (open && event.target === event.currentTarget && !isBusy) {
+          onClose()
+        }
+      }}
+    >
+      <div
+        className={`w-full max-w-screen-sm rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-neutral-200 transition-all duration-200 ease-out ${
+          open ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
+        }`}
+      >
         <h2 className="text-lg font-bold text-neutral-900">Still waiting for your person</h2>
         <p className="mt-2 text-sm text-neutral-600">
           Your request to <span className="font-semibold text-neutral-800">{targetEmail}</span> is still in line. We&apos;ll keep the door open quietly.
         </p>
-
-        {message ? (
-          <p className="mt-3 rounded-xl bg-neutral-50 px-3 py-2 text-xs text-neutral-600 ring-1 ring-neutral-200">{message}</p>
-        ) : null}
 
         <div className="mt-5 flex gap-2">
           <button

@@ -27,13 +27,23 @@ export function CelebrationScreen({ visible, onClose, burstSeed }: CelebrationSc
     [burstSeed]
   )
 
-  if (!visible) {
-    return null
-  }
-
   return (
-    <section className="fixed inset-0 z-[70] flex items-center justify-center bg-neutral-50/95 backdrop-blur-sm">
-      <div className="relative w-full max-w-screen-sm px-6 text-center">
+    <section
+      className={`fixed inset-0 z-[70] flex items-center justify-center bg-neutral-50/95 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+        visible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+      }`}
+      onClick={(event) => {
+        if (visible && event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+      aria-hidden={!visible}
+    >
+      <div
+        className={`relative w-full max-w-screen-sm px-6 text-center transition-all duration-200 ease-out ${
+          visible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2 scale-[0.99] opacity-0'
+        }`}
+      >
         <div className="celebration-icon mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full bg-primary-100 text-primary-600">
           <svg viewBox="0 0 24 24" className="h-12 w-12" aria-hidden="true">
             <path

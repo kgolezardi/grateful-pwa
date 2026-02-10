@@ -29,7 +29,7 @@ export default async function OnboardingPage() {
   }
 
   return (
-    <main className="page-enter mx-auto w-full max-w-screen-sm flex-1 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+5.75rem)]">
+    <main className="page-enter mx-auto flex w-full max-w-screen-sm flex-1 flex-col justify-center px-4 py-8">
       <h1 className="text-3xl font-bold text-neutral-900">Welcome to Grateful</h1>
       <p className="mt-2 text-sm text-neutral-600">
         Let&apos;s shape your cozy gratitude corner before we begin.

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { IncomingRequestView, VisibilityPreference } from '@/app/types/partner'
 import { VisibilityChoice } from '@/app/components/visibility-choice'
 
@@ -122,7 +123,7 @@ export function PartnerRequestsList({
 
           <div className="mt-3">
             <VisibilityChoice
-              label="After you two connect, they can see"
+              label="What they'll see"
               value={visibility}
               onChange={setVisibility}
               disabled={isBusy}
@@ -202,45 +203,51 @@ export function PartnerRequestsList({
       )}
       </div>
 
-      {pendingAcceptRequest ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-900/40 px-4 pb-4 sm:items-center">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-neutral-200">
-            <h3 className="text-base font-bold text-neutral-900">Ready to connect with {pendingAcceptRequest.requesterName}?</h3>
-            <p className="mt-1 text-sm text-neutral-600">Pick what they can see after you two connect.</p>
+      {pendingAcceptRequest && typeof document !== 'undefined'
+        ? createPortal(
+            <div className="fixed inset-0 z-[60] flex items-end justify-center bg-neutral-900/40 px-4 pb-4 sm:items-center">
+              <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-neutral-200">
+                <h3 className="text-base font-bold text-neutral-900">
+                  Ready to connect with {pendingAcceptRequest.requesterName}?
+                </h3>
+                <p className="mt-1 text-sm text-neutral-600">Pick what they can see after you two connect.</p>
 
-            <div className="mt-4">
-              <VisibilityChoice
-                label="After you two connect, they can see"
-                value={acceptVisibility}
-                onChange={setAcceptVisibility}
-                disabled={isBusy}
-              />
-            </div>
+                <div className="mt-4">
+                  <VisibilityChoice
+                    label="What they'll see"
+                    value={acceptVisibility}
+                    onChange={setAcceptVisibility}
+                    disabled={isBusy}
+                    initiallyExpanded
+                  />
+                </div>
 
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingAcceptRequest(null)}
-                disabled={isBusy}
-                className="btn-secondary min-h-11 flex-1 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onAccept(pendingAcceptRequest.id, acceptVisibility)
-                  setPendingAcceptRequest(null)
-                }}
-                disabled={isBusy}
-                className="min-h-11 flex-1 rounded-lg bg-primary-500 px-3 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
-              >
-                Let&apos;s connect
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingAcceptRequest(null)}
+                    disabled={isBusy}
+                    className="btn-secondary min-h-11 flex-1 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAccept(pendingAcceptRequest.id, acceptVisibility)
+                      setPendingAcceptRequest(null)
+                    }}
+                    disabled={isBusy}
+                    className="min-h-11 flex-1 rounded-lg bg-primary-500 px-3 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+                  >
+                    Let&apos;s connect
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </>
   )
 }

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useFormStatus } from 'react-dom'
+import { Toast } from '@/app/components/toast'
 import { sendOtpAction, verifyOtpAction, type ActionState } from './actions'
 
 const initialActionState: ActionState = {
@@ -39,7 +40,6 @@ export default function LoginPage() {
   const searchParams = useSearchParams()
 
   const emailFromQuery = searchParams.get('email')?.trim().toLowerCase() ?? ''
-  const showSentSuccess = searchParams.get('sent') === '1'
   const isVerifyStep = emailFromQuery.length > 0
 
   const [email, setEmail] = useState(emailFromQuery)
@@ -52,17 +52,10 @@ export default function LoginPage() {
   const [verifyState, verifyFormAction] = useActionState(verifyOtpAction, initialActionState)
 
   const activeState = isVerifyStep ? verifyState : sendState
-  const showMessage =
-    activeState.status !== 'idle' || (isVerifyStep && showSentSuccess)
-
-  const messageText =
-    activeState.status !== 'idle'
-      ? activeState.message
-      : 'If that email is valid, we sent a 6-digit verification code.'
-
   const isError = activeState.status === 'error'
-  const isSuccess = activeState.status === 'success' || (isVerifyStep && showSentSuccess)
   const token = otpDigits.join('')
+  const toastKey = isError ? activeState.message : null
+  const [dismissedToastKey, setDismissedToastKey] = useState<string | null>(null)
 
   function handleOtpChange(index: number, value: string) {
     const cleaned = value.replace(/\D/g, '')
@@ -172,7 +165,7 @@ export default function LoginPage() {
   }, [isVerifyStep, token.length])
 
   return (
-    <main className="page-enter mx-auto flex w-full max-w-screen-sm flex-1 flex-col px-4 pb-8 pt-16">
+    <main className="page-enter mx-auto flex w-full max-w-screen-sm flex-1 flex-col justify-center px-4 py-8">
       <header>
         <p className="text-sm font-medium text-neutral-500">Grateful</p>
         <h1 className="mt-1 text-4xl font-bold text-neutral-900">Welcome back</h1>
@@ -253,22 +246,17 @@ export default function LoginPage() {
             </button>
           </form>
         )}
-
-        {showMessage && (
-          <p
-            className={`rounded-xl px-3 py-2 text-sm ${
-              isError
-                ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
-                : isSuccess
-                  ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
-                  : 'bg-neutral-50 text-neutral-700 ring-1 ring-neutral-200'
-            }`}
-            role={isError ? 'alert' : 'status'}
-          >
-            {messageText}
-          </p>
-        )}
       </div>
+
+      {toastKey && dismissedToastKey !== toastKey ? (
+        <Toast
+          message={toastKey}
+          variant="error"
+          onDismiss={() => {
+            setDismissedToastKey(toastKey)
+          }}
+        />
+      ) : null}
     </main>
   )
 }

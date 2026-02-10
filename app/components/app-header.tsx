@@ -133,9 +133,7 @@ export function AppHeader({
 
           {dateLabel && onPreviousDate && onNextDate ? (
             <div
-              className={`mt-3 flex min-h-11 items-center justify-between rounded-2xl px-2 shadow-sm ring-1 ring-neutral-200 ${
-                isScrolled ? 'ios-frosted-soft' : 'bg-white/90'
-              }`}
+              className="ios-frosted-soft mt-3 flex min-h-11 items-center justify-between rounded-2xl px-2 shadow-sm ring-1 ring-neutral-200"
             >
                 <button
                   type="button"

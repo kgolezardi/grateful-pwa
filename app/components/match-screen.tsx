@@ -56,10 +56,6 @@ export function MatchScreen({
     []
   )
 
-  if (!visible) {
-    return null
-  }
-
   const contentByMode: Record<
     MatchScreenMode,
     { title: string; body: string; iconClass: string; icon: ReactNode; button: string }
@@ -115,8 +111,22 @@ export function MatchScreen({
   const content = contentByMode[mode]
 
   return (
-    <section className="fixed inset-0 z-[80] flex items-center justify-center bg-neutral-50/95 backdrop-blur-sm">
-      <div className="relative w-full max-w-screen-sm px-6 text-center">
+    <section
+      className={`fixed inset-0 z-[80] flex items-center justify-center bg-neutral-50/95 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+        visible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+      }`}
+      onClick={(event) => {
+        if (visible && event.target === event.currentTarget) {
+          onPrimaryAction()
+        }
+      }}
+      aria-hidden={!visible}
+    >
+      <div
+        className={`relative w-full max-w-screen-sm px-6 text-center transition-all duration-200 ease-out ${
+          visible ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2 scale-[0.99] opacity-0'
+        }`}
+      >
         <div
           className={`mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full ${
             mode === 'match' ? 'bg-rose-100 text-rose-600 ring-2 ring-rose-200' : 'bg-primary-100 text-primary-600'
