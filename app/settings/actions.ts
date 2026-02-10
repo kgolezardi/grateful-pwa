@@ -3,12 +3,6 @@
 import { createClient } from '@/lib/supabase/server'
 import type { SettingsActionState } from './state'
 
-type UsageMode = 'individual' | 'add_partner'
-
-function parseUsageMode(value: string): UsageMode | null {
-  return value === 'individual' || value === 'add_partner' ? value : null
-}
-
 function validateDisplayName(value: string) {
   const trimmed = value.trim()
 
@@ -26,13 +20,8 @@ function validateDisplayName(value: string) {
 function mapProfileUpdateError(message: string) {
   const normalized = message.toLowerCase()
 
-  if (
-    normalized.includes('onboarding_completed') ||
-    normalized.includes('usage_mode') ||
-    normalized.includes('profile_usage_mode') ||
-    normalized.includes('column')
-  ) {
-    return 'Your database is missing Phase 3 profile fields. Run `npm run db:push` and try again.'
+  if (normalized.includes('onboarding_completed') || normalized.includes('column')) {
+    return 'Your database schema appears outdated. Run `npm run db:push` and try again.'
   }
 
   return 'Unable to update your profile. Please try again.'
@@ -55,7 +44,6 @@ export async function updateProfileAction(
   }
 
   const displayName = String(formData.get('displayName') ?? '')
-  const usageModeValue = String(formData.get('usageMode') ?? '')
   const avatarUrlValue = String(formData.get('avatarUrl') ?? '').trim()
 
   const displayNameError = validateDisplayName(displayName)
@@ -66,20 +54,11 @@ export async function updateProfileAction(
     }
   }
 
-  const usageMode = parseUsageMode(usageModeValue)
-  if (!usageMode) {
-    return {
-      status: 'error',
-      message: 'Please choose a valid usage mode.',
-    }
-  }
-
   const { error } = await supabase
     .from('profiles')
     .update({
       display_name: displayName.trim(),
       avatar_url: avatarUrlValue || null,
-      usage_mode: usageMode,
       onboarding_completed: true,
     })
     .eq('id', user.id)

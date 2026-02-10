@@ -6,7 +6,22 @@ import { AppHeader } from '@/app/components/app-header'
 import { CelebrationScreen } from '@/app/components/celebration-screen'
 import { UnsavedChangesSheet } from '@/app/components/unsaved-changes-sheet'
 import { loadJournalEntryAction, upsertJournalEntryAction } from '@/app/actions/journal'
+import {
+  acknowledgeMatchAction,
+  acceptPartnerRequestAction,
+  createOrMatchPartnerConnectionAction,
+  declinePartnerRequestAction,
+  loadPartnerEntryForDateAction,
+  loadPartnerStateAction,
+  withdrawPartnerRequestAction,
+} from '@/app/actions/partner'
+import { createClient } from '@/lib/supabase/client'
 import type { JournalEntryPayload } from '@/app/types/journal'
+import type { PartnerEntryPayload, PartnerStatePayload, VisibilityPreference } from '@/app/types/partner'
+import { OutgoingRequestSheet } from '@/app/components/outgoing-request-sheet'
+import { IncomingRequestsSheet } from '@/app/components/incoming-requests-sheet'
+import { PartnerEntryPanel } from '@/app/components/partner-entry-panel'
+import { MatchScreen } from '@/app/components/match-screen'
 
 const MIN_ROWS = 3
 const MAX_ROWS = 10
@@ -58,6 +73,8 @@ type JournalEditorProps = {
   displayName: string
   avatarUrl?: string | null
   initialEntry: JournalEntryPayload
+  initialPartnerState: PartnerStatePayload
+  initialPartnerEntry: PartnerEntryPayload | null
   todayIso: string
 }
 
@@ -158,7 +175,14 @@ function offsetDateIso(dateIso: string, dayOffset: number) {
   return next.toISOString().slice(0, 10)
 }
 
-export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }: JournalEditorProps) {
+export function JournalEditor({
+  displayName,
+  avatarUrl,
+  initialEntry,
+  initialPartnerState,
+  initialPartnerEntry,
+  todayIso,
+}: JournalEditorProps) {
   const router = useRouter()
   const initialItems = useMemo(
     () => normalizeItems(initialEntry.items.map((item) => item.text)),
@@ -181,6 +205,14 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
   const [celebrationKey, setCelebrationKey] = useState(0)
   const [newRowIndex, setNewRowIndex] = useState<number | null>(null)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
+  const [partnerState, setPartnerState] = useState<PartnerStatePayload>(initialPartnerState)
+  const [partnerEntry, setPartnerEntry] = useState<PartnerEntryPayload | null>(initialPartnerEntry)
+  const [partnerBusy, setPartnerBusy] = useState(false)
+  const [partnerMessage, setPartnerMessage] = useState('')
+  const [outgoingSheetOpen, setOutgoingSheetOpen] = useState(false)
+  const [incomingSheetOpen, setIncomingSheetOpen] = useState(false)
+  const [matchBusy, setMatchBusy] = useState(false)
+  const [matchError, setMatchError] = useState('')
 
   const pendingActionRef = useRef<null | (() => void)>(null)
   const loadRequestRef = useRef(0)
@@ -192,6 +224,22 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
   const isDateChanging = saveUiState.status === 'loading'
   const canGoNext = selectedDate < todayIso
   const selectedDateLabel = formatDateLabel(selectedDate, todayIso)
+  const matchScreenVisible = partnerState.matchAcknowledgmentPending
+
+  const refreshPartnerState = useCallback(
+    async (entryDate: string) => {
+      const nextState = await loadPartnerStateAction()
+      setPartnerState(nextState)
+
+      if (nextState.mode === 'couple') {
+        const nextPartnerEntry = await loadPartnerEntryForDateAction(entryDate)
+        setPartnerEntry(nextPartnerEntry)
+      } else {
+        setPartnerEntry(null)
+      }
+    },
+    []
+  )
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
@@ -219,6 +267,24 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
       }
     }
   }, [])
+
+  useEffect(() => {
+    const supabase = createClient()
+    const channel = supabase
+      .channel('partner-connections')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'partner_connections' },
+        () => {
+          void refreshPartnerState(selectedDate)
+        }
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [refreshPartnerState, selectedDate])
 
   function startEditMode() {
     setDraftRows(toDraftRows(loadedItems))
@@ -275,6 +341,7 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
         setMode(shouldStartInEditMode(dateIso, todayIso, entry.exists) ? 'edit' : 'read')
         setPlaceholders(shuffleItems(PLACEHOLDERS))
         setSaveUiState({ status: 'idle' })
+        await refreshPartnerState(dateIso)
       } catch (error) {
         if (requestId !== loadRequestRef.current) {
           return
@@ -286,7 +353,7 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
         })
       }
     },
-    [selectedDate, todayIso]
+    [refreshPartnerState, selectedDate, todayIso]
   )
 
   function goPreviousDay() {
@@ -396,6 +463,39 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
     }
   }
 
+  async function runPartnerMutation(
+    mutation: () => Promise<{ status: 'success' | 'error'; message: string }>
+  ) {
+    setPartnerBusy(true)
+    setPartnerMessage('')
+
+    const result = await mutation()
+    setPartnerMessage(result.message)
+    await refreshPartnerState(selectedDate)
+    setPartnerBusy(false)
+  }
+
+  async function handleAcknowledgeMatch() {
+    if (!partnerState.matchConnectionId) {
+      return
+    }
+
+    setMatchBusy(true)
+    setMatchError('')
+    const formData = new FormData()
+    formData.set('connectionId', partnerState.matchConnectionId)
+    const result = await acknowledgeMatchAction(formData)
+
+    if (result.status === 'error') {
+      setMatchError(result.message)
+      setMatchBusy(false)
+      return
+    }
+
+    await refreshPartnerState(selectedDate)
+    setMatchBusy(false)
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col">
       <AppHeader
@@ -405,12 +505,16 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
         onPreviousDate={goPreviousDay}
         onNextDate={goNextDay}
         canGoNextDate={canGoNext}
-        isBusy={isDateChanging}
+        isDateNavigationBusy={isDateChanging}
         onSettingsClick={() => {
           attemptAction(() => {
             router.push('/settings')
           })
         }}
+        showOutgoingRequestNotification={partnerState.showOutgoingRequestNotification}
+        showIncomingRequestsNotification={partnerState.showIncomingRequestsNotification}
+        onOutgoingRequestNotificationClick={() => setOutgoingSheetOpen(true)}
+        onIncomingRequestsNotificationClick={() => setIncomingSheetOpen(true)}
       />
 
       <main className="mx-auto w-full max-w-screen-sm flex-1 px-4 pb-10 pt-4">
@@ -535,6 +639,10 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
             </div>
           )}
         </section>
+
+        {partnerState.mode === 'couple' && partnerState.connection ? (
+          <PartnerEntryPanel connection={partnerState.connection} entry={partnerEntry} />
+        ) : null}
       </main>
 
       <UnsavedChangesSheet
@@ -548,6 +656,94 @@ export function JournalEditor({ displayName, avatarUrl, initialEntry, todayIso }
         burstSeed={celebrationKey}
         onClose={() => setCelebrationVisible(false)}
       />
+
+      <OutgoingRequestSheet
+        open={outgoingSheetOpen}
+        targetEmail={partnerState.outgoingRequest?.targetEmail ?? ''}
+        isBusy={partnerBusy}
+        message={partnerMessage}
+        onClose={() => setOutgoingSheetOpen(false)}
+        onWithdraw={() => {
+          if (!partnerState.outgoingRequest) {
+            return
+          }
+
+          void runPartnerMutation(async () => {
+            const formData = new FormData()
+            formData.set('connectionId', partnerState.outgoingRequest!.id)
+            const result = await withdrawPartnerRequestAction(formData)
+            if (result.status === 'success') {
+              setOutgoingSheetOpen(false)
+            }
+            return result
+          })
+        }}
+      />
+
+      <IncomingRequestsSheet
+        open={incomingSheetOpen}
+        requests={partnerState.incomingRequests}
+        isBusy={partnerBusy}
+        message={partnerMessage}
+        defaultVisibility="all"
+        onClose={() => setIncomingSheetOpen(false)}
+        onAccept={(connectionId: string, visibility: VisibilityPreference) => {
+          void runPartnerMutation(async () => {
+            const formData = new FormData()
+            formData.set('connectionId', connectionId)
+            formData.set('targetVisibility', visibility)
+            const result = await acceptPartnerRequestAction(formData)
+            if (result.status === 'success') {
+              setIncomingSheetOpen(false)
+            }
+            return result
+          })
+        }}
+        onReject={(connectionId: string) => {
+          void runPartnerMutation(async () => {
+            const formData = new FormData()
+            formData.set('connectionId', connectionId)
+            return declinePartnerRequestAction(formData)
+          })
+        }}
+        onManualMatch={(email: string, visibility: VisibilityPreference) => {
+          void runPartnerMutation(async () => {
+            const formData = new FormData()
+            formData.set('partnerEmail', email)
+            formData.set('requesterVisibility', visibility)
+            const result = await createOrMatchPartnerConnectionAction(formData)
+            if (result.status !== 'error') {
+              setIncomingSheetOpen(false)
+              return result.status === 'matched'
+                ? { status: 'success' as const, message: 'Perfect timing. You are matched instantly.' }
+                : {
+                    status: 'success' as const,
+                    message: `Nice move. We're waiting for ${result.partnerEmail} to join the party.`,
+                  }
+            }
+
+            return { status: 'error' as const, message: result.message }
+          })
+        }}
+      />
+
+      <MatchScreen
+        visible={matchScreenVisible}
+        mode="match"
+        partnerName={partnerState.connection?.partnerName}
+        onPrimaryAction={() => {
+          if (!matchBusy) {
+            void handleAcknowledgeMatch()
+          }
+        }}
+        primaryLabel={matchBusy ? 'One moment...' : 'Yay, let\'s go!'}
+      />
+
+      {matchError ? (
+        <p className="fixed bottom-6 left-1/2 z-[90] w-[min(92vw,420px)] -translate-x-1/2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">
+          {matchError}
+        </p>
+      ) : null}
     </div>
   )
 }

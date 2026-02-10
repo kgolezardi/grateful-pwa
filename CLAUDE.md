@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Grateful** is a mobile-first Progressive Web App (PWA) for daily gratitude journaling, designed for individuals or couples. Users answer the daily prompt "What are three things about today you're grateful for?" and can optionally connect with a partner to view each other's entries.
 
-**Current Status:** Phase 4 complete (core journal + proxy hardening + iPhone-first UI refactor). See `docs/PHASE4-COMPLETE.md` for details.
+**Current Status:** Phase 5 + 5.1 complete (partner matching + onboarding partner prompt + persistent match acknowledgment). See `docs/PHASE5-COMPLETE.md` and `docs/plan-phase5.md` for details.
 
 ## Development Commands
 
@@ -30,6 +30,9 @@ npm run db:reset                   # Reset local database to match migrations
 npm run db:migration:new <name>    # Create a new migration file
 npm run db:migration:up            # Apply pending migrations locally
 ```
+
+**CLI Note:** DB scripts use `npx supabase ...`. If `npx` prompts with
+`Need to install the following packages: supabase@...`, this means Supabase CLI is not installed locally in `node_modules/.bin` and `npx` is fetching it on demand.
 
 The dev server runs on `http://localhost:3000`.
 
@@ -92,10 +95,19 @@ Next.js 16 replaces `middleware.ts` with `proxy.ts`:
   - `/settings` (`app/settings/page.tsx`) — profile editing after onboarding
 - **Profile completion tracking:**
   - `profiles` are auto-created on signup, so first-login detection uses `profiles.onboarding_completed` (not profile existence)
-  - `profiles.usage_mode` stores `'individual' | 'add_partner'`
 - **Server actions:**
-  - `completeOnboardingAction` — validates and saves display name/avatar/mode, marks onboarding complete
+  - `completeOnboardingAction` — validates and saves profile, then:
+    - if user chooses partner path, attempts immediate create-or-match
+    - returns outcome state for onboarding full-screen result UI
   - `updateProfileAction` — updates profile fields in settings
+- **Onboarding step 2 UX:**
+  - Prompt: "Do you want to share your gratitudes with a partner?"
+  - Default selection is **add partner**
+  - Primary option includes inline email input
+  - Secondary option: "Maybe later, enjoy the app individually"
+  - Full-screen outcomes after submit:
+    - `It's a match` (heart animation) when reciprocal open request exists
+    - `If your partner has Grateful installed, we'll inform them` when request remains pending
 - **Avatar upload:**
   - Client-side upload to Supabase Storage bucket `avatars`
   - Path format: `{user_id}/avatar-{timestamp}.{ext}`
@@ -126,6 +138,32 @@ Next.js 16 replaces `middleware.ts` with `proxy.ts`:
   - On successful save for today, show full-screen “Wonderful” celebration page
   - Includes centered animated icon and confetti
   - Respect `prefers-reduced-motion`
+- **Partner match interstitial (Phase 5.1):**
+  - When a connection is accepted and current user has not acknowledged the match for that connection, show full-screen `It's a match` overlay on journal load/realtime refresh
+  - Acknowledgment is persisted per-user per-connection
+
+### Partner Matching & Lifecycle (Phase 5/5.1)
+
+- **Server actions:** `app/actions/partner.ts`
+  - Request flow: create, withdraw, accept, decline, manual match
+  - Shared create-or-match helper used across onboarding and settings flows
+  - Match acknowledgment: `acknowledgeMatchAction`
+  - Partner-state loader: `loadPartnerStateAction`
+- **Header indicators:**
+  - Outgoing-request notification shown for requester open outgoing request (`pending` or `declined` not withdrawn)
+  - Incoming-requests notification shown for actionable incoming requests
+  - Keep state/prop naming behavior-based (`...Notification`) rather than icon-based
+- **Incoming request accept UX:**
+  - Tapping accept opens one in-app modal that combines visibility choice + final confirm action
+  - Do not use chained browser `window.confirm` prompts for accept flow
+- **Settings partner section UX constraints:**
+  - No separate nested "Incoming requests" card; incoming rows live directly in Partner section
+  - No "Reject all" action in current UX
+  - "Enter partner email myself" is shown as a plain action in header area when incoming list is present
+- **Header/profile interaction:**
+  - `profile-menu.tsx` is click-driven in current app flow so unsaved-change guards can run before navigation
+- **Reciprocal open-request rule:**
+  - If user A sends a request to user B and B already has an open request to A (`pending` or `declined`), they are matched immediately
 
 ### Database Schema
 
@@ -139,6 +177,12 @@ All tables use Row Level Security (RLS). Key tables:
 - **`partner_connections`** — Two-way handshake for partner matching
   - `target_email` used for pending requests (target may not have account yet)
   - `target_id` filled when request is accepted
+  - `requester_email` is stored and normalized for lookup/perf/security-safe matching
+  - `status` supports: `pending`, `accepted`, `declined`, `withdrawn`
+  - `declined` is treated as requester-open state until requester withdraws (privacy behavior)
+  - Match acknowledgment fields:
+    - `requester_match_seen_at`
+    - `target_match_seen_at`
   - `requester_visibility` and `target_visibility` control what each partner can see:
     - `'all'` — see all entries (default)
     - `'since_connection'` — only entries where `entry_date >= connected_at`
@@ -230,10 +274,11 @@ The project follows a 7-phase plan (see `docs/plan.md`):
 
 1. ✅ **Project Setup & Foundation** — Complete
 2. ✅ **Authentication** — Complete (Email OTP + proxy guard)
-3. ✅ **Onboarding & Profile** — Complete (display name, avatar upload, mode choice, settings page, onboarding-aware proxy)
+3. ✅ **Onboarding & Profile** — Complete (display name, avatar upload, settings page, onboarding-aware proxy)
 4. ✅ **Core Journal + iPhone UI Refactor** — Daily prompt, dynamic inputs, explicit save, read/edit mode, sticky app chrome, celebration flow, proxy hardening
-5. 🔲 **Partner Matching** — Two-way handshake, accept/decline, visibility settings
-6. 🔲 **Partner Entries & Visibility** — View partner's journal based on preferences
+5. ✅ **Partner Matching** — Two-way handshake, accept/decline/withdraw, indicators, settings + onboarding partner actions
+5.1 ✅ **Partner Prompt + Match Acknowledgment** — onboarding partner prompt redesign, full-screen outcomes, persistent per-user match acknowledgment
+6. 🔲 **Partner Entries & Visibility** — View partner's journal based on preferences (RLS/visibility edge cases still tracked)
 7. 🔲 **Polish & PWA Hardening** — Animations, offline support, iOS refinements
 
 ## Key Design Decisions
@@ -268,8 +313,10 @@ app/
   manifest.ts                    # PWA manifest
   actions/
     journal.ts                   # Journal server actions
+    partner.ts                   # Partner server actions
   types/
     journal.ts                   # Journal types
+    partner.ts                   # Partner types/state payloads
   login/
     actions.ts                   # Auth server actions
     page.tsx                     # Login + OTP code flow
@@ -281,7 +328,8 @@ app/
   settings/
     actions.ts                   # Profile update server action
     state.ts                     # Settings action state type/defaults
-    settings-form.tsx            # Profile settings form
+    profile-form.tsx             # Profile settings form (name + avatar)
+    partner-settings.tsx         # Partner management section
     page.tsx                     # Settings route
   components/
     service-worker-registrar.tsx # PWA service worker registration
@@ -290,6 +338,10 @@ app/
     profile-menu.tsx             # Avatar-triggered menu
     unsaved-changes-sheet.tsx    # Dirty-draft guard sheet
     celebration-screen.tsx       # Full-screen save celebration
+    match-screen.tsx             # Full-screen match/pending onboarding + match overlay
+    outgoing-request-sheet.tsx   # Pending outgoing-request notification sheet
+    incoming-requests-sheet.tsx  # Incoming-requests notification sheet
+    partner-entry-panel.tsx      # Partner entry section on journal page
 
 lib/
   supabase/
@@ -308,6 +360,10 @@ supabase/
     20260209203645_initial_schema.sql
     20260209221000_phase3_onboarding_profile.sql
     20260209224500_fix_partner_connections_select_policy.sql
+    20260210103000_phase5_partner_matching.sql
+    20260210113000_remove_profile_usage_mode.sql
+    20260210120000_match_acknowledgement.sql
+    20260210123000_match_reciprocal_open_requests.sql
   config.toml                    # Supabase CLI configuration
 
 docs/
@@ -317,10 +373,12 @@ docs/
   plan-phase2.md                 # Phase 2 detailed plan
   plan-phase3.md                 # Phase 3 detailed plan
   plan-phase4.md                 # Phase 4 detailed plan
+  plan-phase5.md                 # Phase 5 + 5.1 detailed plan
   PHASE1-COMPLETE.md             # Phase 1 completion checklist
   PHASE2-COMPLETE.md             # Phase 2 completion checklist
   PHASE3-COMPLETE.md             # Phase 3 completion checklist
   PHASE4-COMPLETE.md             # Phase 4 completion checklist
+  PHASE5-COMPLETE.md             # Phase 5 completion checklist
 ```
 
 ## Environment Variables
@@ -335,11 +393,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
 
 ## Next Steps
 
-Before starting Phase 5:
-1. Build the two-way partner handshake flow (send/receive/accept/decline/withdraw/remove)
-2. Surface partner state and actions in settings and journal context
-3. Implement visibility-preference controls in connection workflow and settings
-4. Preserve established Phase 4 UX decisions (sticky chrome, explicit save, read/edit modes)
+Before/while working on Phase 6:
+1. Finalize partner-entry visibility semantics in RLS and server-side loaders for all date ranges
+2. Extend partner-entry UX polish (loading/empty states and chronology clarity)
+3. Keep reciprocal matching, privacy-safe requester behavior, and match-ack overlay behavior intact
+4. Preserve established UX decisions (sticky chrome, explicit save, read/edit modes)
 
 ## Mobile-First Design Principles
 
@@ -382,3 +440,7 @@ This is an iPhone-focused PWA:
 7. **iOS standalone gotchas**
    - If status bar seam appears, verify `statusBarStyle` + `themeColor` alignment before changing layout code.
    - If input focus zoom appears, verify form controls are at least `16px`.
+
+8. **React 19 lint: avoid synchronous `setState` inside effects**
+   - `react-hooks/set-state-in-effect` is enforced.
+   - Prefer deriving UI state from action/props or updating state in event callbacks/subscriptions.

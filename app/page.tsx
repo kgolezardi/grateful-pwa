@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { JournalEditor } from '@/app/components/journal-editor'
+import { loadPartnerEntryForDateAction, loadPartnerStateAction } from '@/app/actions/partner'
 import type { JournalEntryPayload, JournalItem } from '@/app/types/journal'
 
 type ProfileRow = {
@@ -78,12 +79,17 @@ export default async function Home() {
     items: parseItems(entry?.items),
     exists: Boolean(entry),
   }
+  const initialPartnerState = await loadPartnerStateAction()
+  const initialPartnerEntry =
+    initialPartnerState.mode === 'couple' ? await loadPartnerEntryForDateAction(todayIso) : null
 
   return (
     <JournalEditor
       displayName={profile.display_name?.trim() ?? ''}
       avatarUrl={profile.avatar_url}
       initialEntry={initialEntry}
+      initialPartnerState={initialPartnerState}
+      initialPartnerEntry={initialPartnerEntry}
       todayIso={todayIso}
     />
   )

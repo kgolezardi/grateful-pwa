@@ -1,11 +1,20 @@
+'use client'
+
 import { signOutAction } from '@/app/login/actions'
 
 export function SignOutButton() {
   return (
-    <form action={signOutAction}>
+    <form
+      action={signOutAction}
+      onSubmit={(event) => {
+        if (!window.confirm('Sign out now? You can jump back in any time.')) {
+          event.preventDefault()
+        }
+      }}
+    >
       <button
         type="submit"
-        className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
+        className="w-full rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 ring-1 ring-red-200 transition hover:bg-red-100"
       >
         Sign out
       </button>
