@@ -39,3 +39,106 @@
   --color-success-800: #065f46;
   --color-success-900: #064e3b;
 }
+
+body {
+  background:
+    radial-gradient(120% 70% at 50% -20%, #d1fae5 0%, rgba(209, 250, 229, 0) 70%),
+    radial-gradient(90% 60% at 92% 72%, rgba(191, 219, 254, 0.28) 0%, rgba(191, 219, 254, 0) 68%),
+    radial-gradient(85% 55% at 8% 88%, rgba(253, 224, 71, 0.2) 0%, rgba(253, 224, 71, 0) 66%),
+    #f9fafb;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-burst 900ms ease-out forwards;
+}
+
+@keyframes confetti-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.7) rotate(0deg);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-x), var(--confetti-y), 0) scale(1) rotate(var(--confetti-rotate));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    animation: none;
+    opacity: 0;
+  }
+
+  .new-input-appear {
+    animation: none;
+  }
+
+  .celebration-icon {
+    animation: none;
+  }
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+@layer components {
+  .btn-secondary {
+    @apply rounded-xl bg-neutral-200 px-4 py-2 text-sm font-semibold text-neutral-800 shadow-sm ring-1 ring-neutral-300 transition;
+  }
+
+  .btn-secondary:hover {
+    @apply bg-neutral-300;
+  }
+
+  .btn-secondary:disabled {
+    @apply cursor-not-allowed bg-neutral-200 text-neutral-400 shadow-none ring-neutral-200;
+  }
+}
+
+.new-input-appear {
+  animation: input-appear 260ms ease-out both;
+}
+
+@keyframes input-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.celebration-icon {
+  animation: celebration-pulse 1700ms ease-in-out infinite;
+}
+
+@keyframes celebration-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.25);
+  }
+
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 16px rgba(16, 185, 129, 0);
+  }
+}

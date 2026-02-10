@@ -30,19 +30,19 @@ export default async function OnboardingPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-md">
-        <h1 className="text-3xl font-bold text-neutral-900">Welcome to Grateful</h1>
-        <p className="mt-2 text-sm text-neutral-600">Let&apos;s shape your cozy gratitude corner.</p>
+    <main className="mx-auto w-full max-w-screen-sm flex-1 px-4 pb-10 pt-[calc(env(safe-area-inset-top)+4.75rem)]">
+      <h1 className="text-3xl font-bold text-neutral-900">Welcome to Grateful</h1>
+      <p className="mt-2 text-sm text-neutral-600">
+        Let&apos;s shape your cozy gratitude corner before we begin.
+      </p>
 
-        <div className="mt-6">
-          <OnboardingForm
-            userId={user.id}
-            initialDisplayName={profile?.display_name ?? ''}
-            initialAvatarUrl={profile?.avatar_url ?? ''}
-            initialUsageMode={profile?.usage_mode ?? 'individual'}
-          />
-        </div>
+      <div className="mt-6">
+        <OnboardingForm
+          userId={user.id}
+          initialDisplayName={profile?.display_name ?? ''}
+          initialAvatarUrl={profile?.avatar_url ?? ''}
+          initialUsageMode={profile?.usage_mode ?? 'individual'}
+        />
       </div>
     </main>
   )

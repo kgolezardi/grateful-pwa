@@ -3,6 +3,15 @@ export type JournalItem = {
   position: number
 }
 
+export type JournalViewMode = 'read' | 'edit'
+
+export type JournalDraftState = {
+  entryDate: string
+  loadedItems: string[]
+  draftItems: string[]
+  isDirty: boolean
+}
+
 export type JournalEntryPayload = {
   entryDate: string
   items: JournalItem[]

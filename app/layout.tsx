@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description: 'A shared daily gratitude journal for individuals and couples',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
     title: 'Grateful',
   },
   formatDetection: {
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#10b981',
+  themeColor: '#d1fae5',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Grateful** is a mobile-first Progressive Web App (PWA) for daily gratitude journaling, designed for individuals or couples. Users answer the daily prompt "What are three things about today you're grateful for?" and can optionally connect with a partner to view each other's entries.
 
-**Current Status:** Phase 3 complete (onboarding + profile + onboarding-aware proxy guards). See `docs/PHASE3-COMPLETE.md` for details.
+**Current Status:** Phase 4 complete (core journal + proxy hardening + iPhone-first UI refactor). See `docs/PHASE4-COMPLETE.md` for details.
 
 ## Development Commands
 
@@ -71,6 +71,9 @@ Next.js 16 replaces `middleware.ts` with `proxy.ts`:
 - Exports `proxy()` function (not `middleware()`)
 - Currently enabled and calls `updateSession(request)`
 - Matcher excludes static assets and image/file extensions
+- Phase 4 hardening:
+  - Explicitly excludes `manifest.webmanifest` and `sw.js`
+  - Includes defensive passthrough in `lib/supabase/proxy.ts` for public/static asset requests
 
 ### Authentication (Phase 2)
 
@@ -97,6 +100,32 @@ Next.js 16 replaces `middleware.ts` with `proxy.ts`:
   - Client-side upload to Supabase Storage bucket `avatars`
   - Path format: `{user_id}/avatar-{timestamp}.{ext}`
   - Current app-level limit: 5 MB (`app/components/avatar-uploader.tsx`)
+
+### Core Journal & App Chrome (Phase 4)
+
+- **Route:** `/` (`app/page.tsx`) is now the full journal experience for authenticated+onboarded users
+- **Server actions:**
+  - `loadJournalEntryAction` — fetches entry for selected date
+  - `upsertJournalEntryAction` — explicit save for selected date
+- **Interaction model:**
+  - Explicit save only (no auto-save)
+  - Read/Edit modes:
+    - Today with no entry starts in edit mode
+    - Existing entries and past dates default to read mode with explicit Edit action
+  - Unsaved-change guard appears when trying to navigate away from dirty draft
+  - Date navigation is in sticky app chrome (`<  date  >`), with no backward date limit and no future navigation
+  - Date-change loading state is shown inside the date control; key controls are disabled while loading
+  - Journal textareas support:
+    - Enter -> focus next row
+    - Shift+Enter -> newline
+  - Dynamic rows:
+    - min 3, max 10
+    - new row animates in
+    - trailing empty rows are pruned on blur (not on each keystroke)
+- **Celebration flow:**
+  - On successful save for today, show full-screen “Wonderful” celebration page
+  - Includes centered animated icon and confetti
+  - Respect `prefers-reduced-motion`
 
 ### Database Schema
 
@@ -177,9 +206,10 @@ Custom theme in `app/globals.css` using `@theme` directive:
 - **Shadows:** iOS-style layered shadows (`shadow-md` on cards, `shadow-sm` on buttons, `shadow-lg` on avatars)
 - **Buttons:**
   - Primary: `bg-primary-500 hover:bg-primary-600` with `shadow-sm`
-  - Secondary: `bg-neutral-100 hover:bg-neutral-200` (filled, no border)
+  - Secondary: use shared `.btn-secondary` style in `app/globals.css` for higher contrast and consistency
   - Disabled: `bg-neutral-200 text-neutral-400` (low contrast)
 - **Inputs:** `border-neutral-300` with `focus:border-primary-500 focus:ring-4 focus:ring-primary-100`
+- **iOS Input Rule:** keep `input`, `textarea`, and `select` at `font-size: 16px` to prevent iOS Safari/PWA zoom on focus
 - **Typography Hierarchy:**
   - Headings: `text-neutral-900` (dark)
   - Body: `text-neutral-600` (medium)
@@ -192,6 +222,7 @@ Custom theme in `app/globals.css` using `@theme` directive:
 - **Service Worker:** `public/sw.js` (stub for Phase 1; full offline support in Phase 7)
 - **Registration:** `app/components/service-worker-registrar.tsx` client component
 - **iOS Support:** `appleWebApp` metadata in `app/layout.tsx`
+- **Status Bar Integration:** keep `appleWebApp.statusBarStyle = 'black-translucent'` and `viewport.themeColor` aligned with top halo so iOS standalone does not show a white seam at the top
 
 ## Implementation Phases
 
@@ -200,7 +231,7 @@ The project follows a 7-phase plan (see `docs/plan.md`):
 1. ✅ **Project Setup & Foundation** — Complete
 2. ✅ **Authentication** — Complete (Email OTP + proxy guard)
 3. ✅ **Onboarding & Profile** — Complete (display name, avatar upload, mode choice, settings page, onboarding-aware proxy)
-4. 🔲 **Core Journal** — Daily prompt, dynamic inputs, auto-save, date carousel
+4. ✅ **Core Journal + iPhone UI Refactor** — Daily prompt, dynamic inputs, explicit save, read/edit mode, sticky app chrome, celebration flow, proxy hardening
 5. 🔲 **Partner Matching** — Two-way handshake, accept/decline, visibility settings
 6. 🔲 **Partner Entries & Visibility** — View partner's journal based on preferences
 7. 🔲 **Polish & PWA Hardening** — Animations, offline support, iOS refinements
@@ -235,6 +266,10 @@ app/
   page.tsx                       # Authenticated home (onboarding-aware)
   loading.tsx                    # Global loading state
   manifest.ts                    # PWA manifest
+  actions/
+    journal.ts                   # Journal server actions
+  types/
+    journal.ts                   # Journal types
   login/
     actions.ts                   # Auth server actions
     page.tsx                     # Login + OTP code flow
@@ -250,8 +285,11 @@ app/
     page.tsx                     # Settings route
   components/
     service-worker-registrar.tsx # PWA service worker registration
-    sign-out-button.tsx          # Sign out form/button
     avatar-uploader.tsx          # Reusable avatar picker/uploader UI
+    app-header.tsx               # Sticky app chrome
+    profile-menu.tsx             # Avatar-triggered menu
+    unsaved-changes-sheet.tsx    # Dirty-draft guard sheet
+    celebration-screen.tsx       # Full-screen save celebration
 
 lib/
   supabase/
@@ -278,9 +316,11 @@ docs/
   plan-phase1.md                 # Phase 1 detailed plan
   plan-phase2.md                 # Phase 2 detailed plan
   plan-phase3.md                 # Phase 3 detailed plan
+  plan-phase4.md                 # Phase 4 detailed plan
   PHASE1-COMPLETE.md             # Phase 1 completion checklist
   PHASE2-COMPLETE.md             # Phase 2 completion checklist
   PHASE3-COMPLETE.md             # Phase 3 completion checklist
+  PHASE4-COMPLETE.md             # Phase 4 completion checklist
 ```
 
 ## Environment Variables
@@ -295,11 +335,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
 
 ## Next Steps
 
-Before starting Phase 4:
-1. Build journal UI for the daily prompt with dynamic inputs (3 default + expand as needed)
-2. Add journal auto-save against `journal_entries`
-3. Implement date navigation (mobile-friendly carousel/swipe behavior)
-4. Keep onboarding/profile routes intact as pre-journal account setup
+Before starting Phase 5:
+1. Build the two-way partner handshake flow (send/receive/accept/decline/withdraw/remove)
+2. Surface partner state and actions in settings and journal context
+3. Implement visibility-preference controls in connection workflow and settings
+4. Preserve established Phase 4 UX decisions (sticky chrome, explicit save, read/edit modes)
 
 ## Mobile-First Design Principles
 
@@ -311,6 +351,8 @@ This is an iPhone-focused PWA:
 - Test on actual iPhone via "Add to Home Screen"
 - Keep microcopy warm and playful everywhere (avoid dry/system-like wording)
 - Preserve clear action hierarchy: one primary CTA per view/step; secondary actions should be visually de-emphasized
+- Avoid nested full-page card shells; prefer iPhone-native full-page composition with layered background atmosphere
+- Keep authenticated navigation/action controls in sticky top chrome
 
 ## Repeated Pitfalls to Avoid
 
@@ -328,3 +370,15 @@ This is an iPhone-focused PWA:
 
 4. **Multi-step form remount behavior**
    - If a step unmounts/remounts upload components, pass current in-memory state (not initial props) to avoid losing selected avatar preview/value.
+
+5. **Hydration mismatches from randomization**
+   - Do not call non-deterministic logic (e.g. `Math.random()`) in initial SSR render output for client components.
+   - If random order is needed (like placeholders), use deterministic initial seeding and reshuffle only in user-driven interactions.
+
+6. **Dynamic-row UX jumps**
+   - Do not prune trailing rows during every keystroke; this causes input jumpiness.
+   - Prune trailing empty rows on blur/commit boundaries instead.
+
+7. **iOS standalone gotchas**
+   - If status bar seam appears, verify `statusBarStyle` + `themeColor` alignment before changing layout code.
+   - If input focus zoom appears, verify form controls are at least `16px`.

@@ -137,21 +137,21 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
   }
 
   return (
-    <div className="rounded-xl bg-neutral-50 p-4">
+    <div className="overflow-hidden rounded-3xl border border-white/70 bg-white/70 p-5 shadow-sm backdrop-blur-sm">
       <input type="hidden" name={inputName} value={avatarUrl} />
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-neutral-800">Profile photo</p>
-          <p className="text-xs text-neutral-600">Optional. PNG, JPG, WEBP up to 5 MB.</p>
+          <p className="text-base font-semibold text-neutral-900">Profile photo</p>
+          <p className="text-sm text-neutral-600">Optional. PNG, JPG, WEBP up to 5 MB.</p>
         </div>
       </div>
 
       <input id={inputId} type="file" accept="image/*" onChange={handleFileChange} disabled={isUploading} className="sr-only" />
 
-      <div className="mt-4 flex flex-col items-center gap-3">
-        <div className="relative">
-          <div className="relative h-28 w-28 overflow-hidden rounded-full border-4 border-white bg-neutral-100 shadow-lg">
+      <div className="mt-5 flex flex-col items-center gap-4">
+        <div className="relative rounded-full bg-gradient-to-br from-primary-100 via-white to-sky-100 p-1.5 shadow-md">
+          <div className="relative h-28 w-28 overflow-hidden rounded-full border-2 border-white bg-neutral-100 shadow-sm">
             {previewUrl ? (
               <Image src={previewUrl} alt="Avatar preview" fill sizes="112px" unoptimized className="object-cover" />
             ) : (
@@ -169,19 +169,19 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
 
           <label
             htmlFor={inputId}
-            className="absolute -bottom-1 -right-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary-500 text-white shadow-md transition hover:bg-primary-600"
+            className="absolute -bottom-1 -right-1 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-primary-500 text-white shadow-lg ring-2 ring-white transition hover:bg-primary-600"
             aria-label={previewUrl ? 'Change photo' : 'Upload photo'}
           >
             <CameraIcon />
           </label>
         </div>
 
-        <p className="text-center text-sm text-neutral-600">{statusText}</p>
+        <p className="max-w-xs text-center text-base text-neutral-600">{statusText}</p>
 
         <div className="flex w-full items-center gap-2">
           <label
             htmlFor={inputId}
-            className="flex-1 cursor-pointer rounded-lg bg-neutral-100 px-3 py-2 text-center text-sm font-semibold text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
+            className="btn-secondary flex-1 cursor-pointer text-center"
           >
             {previewUrl ? 'Swap photo' : 'Add photo'}
           </label>
@@ -190,7 +190,7 @@ export function AvatarUploader({ userId, inputName, initialValue, onValueChange 
             type="button"
             onClick={clearAvatar}
             disabled={!previewUrl}
-            className="rounded-lg bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-secondary"
           >
             Remove
           </button>

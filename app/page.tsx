@@ -1,12 +1,11 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { JournalEditor } from '@/app/components/journal-editor'
-import { SignOutButton } from '@/app/components/sign-out-button'
 import type { JournalEntryPayload, JournalItem } from '@/app/types/journal'
-import Link from 'next/link'
 
 type ProfileRow = {
   display_name: string | null
+  avatar_url: string | null
   onboarding_completed: boolean
 }
 
@@ -57,7 +56,7 @@ export default async function Home() {
 
   const { data: profile, error } = await supabase
     .from('profiles')
-    .select('display_name, onboarding_completed')
+    .select('display_name, avatar_url, onboarding_completed')
     .eq('id', user.id)
     .maybeSingle<ProfileRow>()
 
@@ -81,23 +80,11 @@ export default async function Home() {
   }
 
   return (
-    <>
-      <div className="mx-auto w-full max-w-md px-6 pt-6">
-        <div className="flex items-center justify-end gap-2">
-          <Link
-            href="/settings"
-            className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
-          >
-            Settings
-          </Link>
-          <SignOutButton />
-        </div>
-      </div>
-      <JournalEditor
-        displayName={profile.display_name?.trim() ?? ''}
-        initialEntry={initialEntry}
-        todayIso={todayIso}
-      />
-    </>
+    <JournalEditor
+      displayName={profile.display_name?.trim() ?? ''}
+      avatarUrl={profile.avatar_url}
+      initialEntry={initialEntry}
+      todayIso={todayIso}
+    />
   )
 }

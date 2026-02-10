@@ -1,7 +1,6 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { SignOutButton } from '@/app/components/sign-out-button'
 import { createClient } from '@/lib/supabase/server'
+import { AppHeader } from '@/app/components/app-header'
 import { SettingsForm } from './settings-form'
 
 type ProfileRow = {
@@ -32,12 +31,20 @@ export default async function SettingsPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-md">
-        <h1 className="text-3xl font-bold text-neutral-900">Settings</h1>
-        <p className="mt-2 text-sm text-neutral-600">Update your profile information.</p>
+    <div className="min-h-screen">
+      <AppHeader
+        displayName={profile.display_name?.trim() ?? ''}
+        avatarUrl={profile.avatar_url}
+        settingsDisabled
+        backHref="/"
+        backLabel="Journal"
+      />
 
-        <div className="mt-6">
+      <main className="mx-auto w-full max-w-screen-sm px-4 pb-10 pt-5">
+        <h1 className="text-2xl font-bold text-neutral-900">Settings</h1>
+        <p className="mt-1 text-sm text-neutral-600">Tune your profile and keep it feeling like you.</p>
+
+        <div className="mt-5">
           <SettingsForm
             userId={user.id}
             initialDisplayName={profile.display_name ?? ''}
@@ -45,17 +52,7 @@ export default async function SettingsPage() {
             initialUsageMode={profile.usage_mode ?? 'individual'}
           />
         </div>
-
-        <div className="mt-6 flex items-center gap-2">
-          <Link
-            href="/"
-            className="rounded-lg bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-150 hover:bg-neutral-200"
-          >
-            Back to home
-          </Link>
-          <SignOutButton />
-        </div>
-      </div>
-    </main>
+      </main>
+    </div>
   )
 }
