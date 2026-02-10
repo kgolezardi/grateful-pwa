@@ -67,21 +67,22 @@ export default async function Home() {
 
   const todayIso = getTodayIsoUtc()
 
-  const { data: entry } = await supabase
-    .from('journal_entries')
-    .select('items')
-    .eq('user_id', user.id)
-    .eq('entry_date', todayIso)
-    .maybeSingle<JournalEntryRow>()
+  const [entryResult, initialPartnerState, initialPartnerEntry] = await Promise.all([
+    supabase
+      .from('journal_entries')
+      .select('items')
+      .eq('user_id', user.id)
+      .eq('entry_date', todayIso)
+      .maybeSingle<JournalEntryRow>(),
+    loadPartnerStateAction(),
+    loadPartnerEntryForDateAction(todayIso),
+  ])
 
   const initialEntry: JournalEntryPayload = {
     entryDate: todayIso,
-    items: parseItems(entry?.items),
-    exists: Boolean(entry),
+    items: parseItems(entryResult.data?.items),
+    exists: Boolean(entryResult.data),
   }
-  const initialPartnerState = await loadPartnerStateAction()
-  const initialPartnerEntry =
-    initialPartnerState.mode === 'couple' ? await loadPartnerEntryForDateAction(todayIso) : null
 
   return (
     <JournalEditor

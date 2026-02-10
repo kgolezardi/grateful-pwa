@@ -125,6 +125,7 @@ Make the app feel delightful and native on iPhone.
    - Subtle entrance animations on journal items
    - A celebratory animation after completing today's entry (e.g. confetti or a gentle glow)
    - Smooth carousel transitions for date navigation
+   - Subtle entrance animations for full-screen messages and modals
 2. PWA hardening:
    - Offline support via service worker caching (at minimum, cache the app shell; journal data can show a "you're offline" state)
    - Proper iOS meta tags (`apple-mobile-web-app-capable`, status bar style, splash screens)
@@ -133,6 +134,6 @@ Make the app feel delightful and native on iPhone.
    - Safe area insets for iPhone notch/home indicator
    - Keyboard-aware input behavior (inputs scroll into view, no layout jumps)
    - Touch feedback on interactive elements
-4. General QA pass: test the full flow end-to-end on an actual iPhone via Safari "Add to Home Screen"
+4. General QA pass: test the full flow end-to-end on an actual iPhone via Safari "Add to Home Screen" (manual)
 
 **Milestone:** The app is installable, feels native on iPhone, handles offline gracefully, and has polished animations throughout the key user flows.

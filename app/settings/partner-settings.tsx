@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   acceptPartnerRequestAction,
   createOrMatchPartnerConnectionAction,
@@ -12,7 +12,6 @@ import {
 } from '@/app/actions/partner'
 import { PartnerRequestsList } from '@/app/components/partner-requests-list'
 import { VisibilityChoice } from '@/app/components/visibility-choice'
-import { createClient } from '@/lib/supabase/client'
 import type { PartnerStatePayload, VisibilityPreference } from '@/app/types/partner'
 
 type PartnerSettingsProps = {
@@ -40,24 +39,6 @@ export function PartnerSettings({ initialPartnerState }: PartnerSettingsProps) {
       setVisibility(next.connection.myVisibilityForPartner)
     }
   }, [])
-
-  useEffect(() => {
-    const supabase = createClient()
-    const channel = supabase
-      .channel('partner-connections-settings')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'partner_connections' },
-        () => {
-          void refresh()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      void supabase.removeChannel(channel)
-    }
-  }, [refresh])
 
   async function runMutation(
     mutation: () => Promise<{ status: 'success' | 'error'; message: string }>

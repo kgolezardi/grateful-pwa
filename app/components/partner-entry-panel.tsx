@@ -5,7 +5,18 @@ import type { PartnerConnectionView, PartnerEntryPayload } from '@/app/types/par
 type PartnerEntryPanelProps = {
   connection: PartnerConnectionView
   entry: PartnerEntryPayload | null
+  isLoading?: boolean
+  errorMessage?: string | null
 }
+
+const BADGE_STYLES = [
+  'bg-emerald-100 text-emerald-700',
+  'bg-sky-100 text-sky-700',
+  'bg-amber-100 text-amber-700',
+  'bg-rose-100 text-rose-700',
+  'bg-indigo-100 text-indigo-700',
+  'bg-teal-100 text-teal-700',
+]
 
 function AvatarFallback({ name }: { name: string }) {
   const initials = name
@@ -23,7 +34,12 @@ function AvatarFallback({ name }: { name: string }) {
   )
 }
 
-export function PartnerEntryPanel({ connection, entry }: PartnerEntryPanelProps) {
+export function PartnerEntryPanel({
+  connection,
+  entry,
+  isLoading = false,
+  errorMessage = null,
+}: PartnerEntryPanelProps) {
   return (
     <section className="mt-8 space-y-3">
       <div className="flex items-center gap-2">
@@ -42,14 +58,27 @@ export function PartnerEntryPanel({ connection, entry }: PartnerEntryPanelProps)
         <h2 className="text-base font-bold text-neutral-900">{connection.partnerName}&apos;s gratitude</h2>
       </div>
 
-      {entry && entry.items.length > 0 ? (
+      {isLoading ? (
+        <div className="space-y-2" aria-live="polite">
+          <div className="h-14 animate-pulse rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200" />
+          <div className="h-14 animate-pulse rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200" />
+        </div>
+      ) : errorMessage ? (
+        <div className="rounded-2xl bg-red-50 px-4 py-4 text-sm text-red-700 shadow-sm ring-1 ring-red-200">
+          {errorMessage}
+        </div>
+      ) : entry && entry.items.length > 0 ? (
         <div className="space-y-2">
           {entry.items.map((item, index) => (
             <article
               key={`partner-item-${index}`}
               className="flex items-start gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-neutral-200"
             >
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">
+              <span
+                className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                  BADGE_STYLES[index % BADGE_STYLES.length]
+                }`}
+              >
                 {index + 1}
               </span>
               <p className="text-sm leading-6 text-neutral-800">{item.text}</p>

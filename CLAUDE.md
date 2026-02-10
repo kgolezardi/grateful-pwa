@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Grateful** is a mobile-first Progressive Web App (PWA) for daily gratitude journaling, designed for individuals or couples. Users answer the daily prompt "What are three things about today you're grateful for?" and can optionally connect with a partner to view each other's entries.
 
-**Current Status:** Phase 5 + 5.1 complete (partner matching + onboarding partner prompt + persistent match acknowledgment). See `docs/PHASE5-COMPLETE.md` and `docs/plan-phase5.md` for details.
+**Current Status:** Phase 6 complete (partner entries + visibility). Phase 1-6 are complete. See `docs/plan-phase6.md` and `docs/PHASE6-COMPLETE.md` for details.
 
 ## Development Commands
 
@@ -139,7 +139,7 @@ Next.js 16 replaces `middleware.ts` with `proxy.ts`:
   - Includes centered animated icon and confetti
   - Respect `prefers-reduced-motion`
 - **Partner match interstitial (Phase 5.1):**
-  - When a connection is accepted and current user has not acknowledged the match for that connection, show full-screen `It's a match` overlay on journal load/realtime refresh
+  - When a connection is accepted and current user has not acknowledged the match for that connection, show full-screen `It's a match` overlay on journal load/state refresh
   - Acknowledgment is persisted per-user per-connection
 
 ### Partner Matching & Lifecycle (Phase 5/5.1)
@@ -164,6 +164,15 @@ Next.js 16 replaces `middleware.ts` with `proxy.ts`:
   - `profile-menu.tsx` is click-driven in current app flow so unsaved-change guards can run before navigation
 - **Reciprocal open-request rule:**
   - If user A sends a request to user B and B already has an open request to A (`pending` or `declined`), they are matched immediately
+
+### Partner Entries & Visibility (Phase 6)
+
+- **Partner panel placement:** partner entries render below the user's journal section in both read and edit modes
+- **Couple-mode title:** in accepted couple mode, app title is `{me} & {partner}` (not `{me}'s Journal`)
+- **Colorful enumeration:** partner-entry badges rotate through colorful styles, aligned with user-entry visual treatment
+- **Synchronized loading:** user entry + partner state + partner entry load concurrently on initial load and date changes
+- **Partial failure handling:** if one side fails, render the successful side and show inline error for the failed side
+- **Live-update strategy decision:** for now, journal uses polling fallback (10s, visible tab) for partner-state and partner-entry refresh; do not rely on client realtime subscriptions for these surfaces
 
 ### Database Schema
 
@@ -278,7 +287,7 @@ The project follows a 7-phase plan (see `docs/plan.md`):
 4. ✅ **Core Journal + iPhone UI Refactor** — Daily prompt, dynamic inputs, explicit save, read/edit mode, sticky app chrome, celebration flow, proxy hardening
 5. ✅ **Partner Matching** — Two-way handshake, accept/decline/withdraw, indicators, settings + onboarding partner actions
 5.1 ✅ **Partner Prompt + Match Acknowledgment** — onboarding partner prompt redesign, full-screen outcomes, persistent per-user match acknowledgment
-6. 🔲 **Partner Entries & Visibility** — View partner's journal based on preferences (RLS/visibility edge cases still tracked)
+6. ✅ **Partner Entries & Visibility** — Complete (couple title + synchronized loading + partner panel polish + visibility semantics verification)
 7. 🔲 **Polish & PWA Hardening** — Animations, offline support, iOS refinements
 
 ## Key Design Decisions
@@ -364,6 +373,7 @@ supabase/
     20260210113000_remove_profile_usage_mode.sql
     20260210120000_match_acknowledgement.sql
     20260210123000_match_reciprocal_open_requests.sql
+    20260210141000_enable_realtime_for_partner_and_journal.sql
   config.toml                    # Supabase CLI configuration
 
 docs/
@@ -374,11 +384,13 @@ docs/
   plan-phase3.md                 # Phase 3 detailed plan
   plan-phase4.md                 # Phase 4 detailed plan
   plan-phase5.md                 # Phase 5 + 5.1 detailed plan
+  plan-phase6.md                 # Phase 6 detailed plan
   PHASE1-COMPLETE.md             # Phase 1 completion checklist
   PHASE2-COMPLETE.md             # Phase 2 completion checklist
   PHASE3-COMPLETE.md             # Phase 3 completion checklist
   PHASE4-COMPLETE.md             # Phase 4 completion checklist
   PHASE5-COMPLETE.md             # Phase 5 completion checklist
+  PHASE6-COMPLETE.md             # Phase 6 status tracker
 ```
 
 ## Environment Variables
@@ -393,9 +405,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
 
 ## Next Steps
 
-Before/while working on Phase 6:
-1. Finalize partner-entry visibility semantics in RLS and server-side loaders for all date ranges
-2. Extend partner-entry UX polish (loading/empty states and chronology clarity)
+As Phase 7 work begins:
+1. Keep Phase 6 couple-mode behavior stable (couple title, synchronized loading, partial-failure handling, partner panel placement)
+2. Confirm polling-only refresh behavior remains consistent for incoming/outgoing/match updates and partner-entry updates
 3. Keep reciprocal matching, privacy-safe requester behavior, and match-ack overlay behavior intact
 4. Preserve established UX decisions (sticky chrome, explicit save, read/edit modes)
 
@@ -444,3 +456,11 @@ This is an iPhone-focused PWA:
 8. **React 19 lint: avoid synchronous `setState` inside effects**
    - `react-hooks/set-state-in-effect` is enforced.
    - Prefer deriving UI state from action/props or updating state in event callbacks/subscriptions.
+
+9. **Do not assume Supabase Realtime is active in target environments**
+   - Realtime depends on publication/table replication setup in the connected Supabase project.
+   - If live UX is required, verify project-level realtime configuration explicitly instead of assuming local code is enough.
+
+10. **Current product preference: polling over subscriptions for journal/connection live refresh**
+   - Do not reintroduce client realtime subscriptions for partner connections or journal entries unless explicitly requested.
+   - Keep polling visibility-aware (visible tab checks) and scoped to relevant partner/journal states.

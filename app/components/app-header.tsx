@@ -5,6 +5,7 @@ import { ProfileMenu } from '@/app/components/profile-menu'
 
 type AppHeaderProps = {
   displayName: string
+  journalTitle?: string
   avatarUrl?: string | null
   dateLabel?: string
   onPreviousDate?: () => void
@@ -43,6 +44,7 @@ function BellIcon() {
 
 export function AppHeader({
   displayName,
+  journalTitle,
   avatarUrl,
   dateLabel,
   onPreviousDate,
@@ -84,7 +86,7 @@ export function AppHeader({
                 <p className="text-sm font-medium text-neutral-500">Grateful</p>
               </div>
               <p className="text-lg font-bold text-neutral-900">
-                {displayName ? `${displayName}'s Journal` : 'Daily Journal'}
+                {journalTitle ?? (displayName ? `${displayName}'s Journal` : 'Daily Journal')}
               </p>
             </div>
 

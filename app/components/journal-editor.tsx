@@ -15,7 +15,6 @@ import {
   loadPartnerStateAction,
   withdrawPartnerRequestAction,
 } from '@/app/actions/partner'
-import { createClient } from '@/lib/supabase/client'
 import type { JournalEntryPayload } from '@/app/types/journal'
 import type { PartnerEntryPayload, PartnerStatePayload, VisibilityPreference } from '@/app/types/partner'
 import { OutgoingRequestSheet } from '@/app/components/outgoing-request-sheet'
@@ -207,6 +206,9 @@ export function JournalEditor({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   const [partnerState, setPartnerState] = useState<PartnerStatePayload>(initialPartnerState)
   const [partnerEntry, setPartnerEntry] = useState<PartnerEntryPayload | null>(initialPartnerEntry)
+  const [partnerEntryLoading, setPartnerEntryLoading] = useState(false)
+  const [partnerEntryError, setPartnerEntryError] = useState<string | null>(null)
+  const [journalEntryError, setJournalEntryError] = useState<string | null>(null)
   const [partnerBusy, setPartnerBusy] = useState(false)
   const [partnerMessage, setPartnerMessage] = useState('')
   const [outgoingSheetOpen, setOutgoingSheetOpen] = useState(false)
@@ -225,17 +227,58 @@ export function JournalEditor({
   const canGoNext = selectedDate < todayIso
   const selectedDateLabel = formatDateLabel(selectedDate, todayIso)
   const matchScreenVisible = partnerState.matchAcknowledgmentPending
+  const journalTitle =
+    partnerState.mode === 'couple' && partnerState.connection
+      ? `${displayName} & ${partnerState.connection.partnerName}`
+      : undefined
 
-  const refreshPartnerState = useCallback(
+  const refreshPartnerEntryForSelectedDate = useCallback(
     async (entryDate: string) => {
-      const nextState = await loadPartnerStateAction()
-      setPartnerState(nextState)
-
-      if (nextState.mode === 'couple') {
+      try {
         const nextPartnerEntry = await loadPartnerEntryForDateAction(entryDate)
         setPartnerEntry(nextPartnerEntry)
-      } else {
+        setPartnerEntryError(null)
+      } catch {
         setPartnerEntry(null)
+        setPartnerEntryError("Could not load your partner's entry for this day.")
+      }
+    },
+    []
+  )
+
+  const refreshPartnerState = useCallback(
+    async (entryDate: string, options?: { showLoading?: boolean }) => {
+      if (options?.showLoading) {
+        setPartnerEntryLoading(true)
+      }
+
+      const [nextPartnerStateResult, nextPartnerEntryResult] = await Promise.allSettled([
+        loadPartnerStateAction(),
+        loadPartnerEntryForDateAction(entryDate),
+      ])
+
+      if (nextPartnerStateResult.status === 'fulfilled') {
+        const nextState = nextPartnerStateResult.value
+        setPartnerState(nextState)
+
+        if (nextState.mode === 'couple') {
+          if (nextPartnerEntryResult.status === 'fulfilled') {
+            setPartnerEntry(nextPartnerEntryResult.value)
+            setPartnerEntryError(null)
+          } else {
+            setPartnerEntry(null)
+            setPartnerEntryError("Could not load your partner's entry for this day.")
+          }
+        } else {
+          setPartnerEntry(null)
+          setPartnerEntryError(null)
+        }
+      } else {
+        setPartnerEntryError('Could not refresh partner status right now.')
+      }
+
+      if (options?.showLoading) {
+        setPartnerEntryLoading(false)
       }
     },
     []
@@ -269,22 +312,47 @@ export function JournalEditor({
   }, [])
 
   useEffect(() => {
-    const supabase = createClient()
-    const channel = supabase
-      .channel('partner-connections')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'partner_connections' },
-        () => {
-          void refreshPartnerState(selectedDate)
-        }
-      )
-      .subscribe()
+    if (partnerState.mode !== 'couple' || !partnerState.connection?.partnerId) {
+      return
+    }
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshPartnerEntryForSelectedDate(selectedDate)
+      }
+    }, 10000)
 
     return () => {
-      void supabase.removeChannel(channel)
+      window.clearInterval(intervalId)
     }
-  }, [refreshPartnerState, selectedDate])
+  }, [partnerState.mode, partnerState.connection?.partnerId, refreshPartnerEntryForSelectedDate, selectedDate])
+
+  useEffect(() => {
+    const shouldPoll =
+      (partnerState.mode === 'individual' && !!partnerState.outgoingRequest) ||
+      (partnerState.mode === 'individual' && !partnerState.outgoingRequest) ||
+      (partnerState.mode === 'couple' && partnerState.matchAcknowledgmentPending)
+
+    if (!shouldPoll) {
+      return
+    }
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshPartnerState(selectedDate)
+      }
+    }, 10000)
+
+    return () => {
+      window.clearInterval(intervalId)
+    }
+  }, [
+    partnerState.mode,
+    partnerState.outgoingRequest,
+    partnerState.matchAcknowledgmentPending,
+    refreshPartnerState,
+    selectedDate,
+  ])
 
   function startEditMode() {
     setDraftRows(toDraftRows(loadedItems))
@@ -326,34 +394,61 @@ export function JournalEditor({
 
       setSelectedDate(dateIso)
       setSaveUiState({ status: 'loading' })
+      setPartnerEntryLoading(partnerState.mode === 'couple')
 
-      try {
-        const entry = await loadJournalEntryAction(dateIso)
+      const [entryResult, nextPartnerStateResult, nextPartnerEntryResult] = await Promise.allSettled([
+        loadJournalEntryAction(dateIso),
+        loadPartnerStateAction(),
+        loadPartnerEntryForDateAction(dateIso),
+      ])
 
-        if (requestId !== loadRequestRef.current) {
-          return
-        }
+      if (requestId !== loadRequestRef.current) {
+        return
+      }
 
+      if (entryResult.status === 'fulfilled') {
+        const entry = entryResult.value
         const nextItems = normalizeItems(entry.items.map((item) => item.text))
         setLoadedItems(nextItems)
         setDraftRows(toDraftRows(nextItems))
         setEntryExists(entry.exists)
         setMode(shouldStartInEditMode(dateIso, todayIso, entry.exists) ? 'edit' : 'read')
         setPlaceholders(shuffleItems(PLACEHOLDERS))
-        setSaveUiState({ status: 'idle' })
-        await refreshPartnerState(dateIso)
-      } catch (error) {
-        if (requestId !== loadRequestRef.current) {
-          return
-        }
-
-        setSaveUiState({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'Could not load this day.',
-        })
+        setJournalEntryError(null)
+      } else {
+        setLoadedItems([])
+        setDraftRows(toDraftRows([]))
+        setEntryExists(false)
+        setMode('read')
+        setJournalEntryError(
+          entryResult.reason instanceof Error ? entryResult.reason.message : 'Could not load this day.'
+        )
       }
+
+      if (nextPartnerStateResult.status === 'fulfilled') {
+        const nextState = nextPartnerStateResult.value
+        setPartnerState(nextState)
+
+        if (nextState.mode === 'couple') {
+          if (nextPartnerEntryResult.status === 'fulfilled') {
+            setPartnerEntry(nextPartnerEntryResult.value)
+            setPartnerEntryError(null)
+          } else {
+            setPartnerEntry(null)
+            setPartnerEntryError("Could not load your partner's entry for this day.")
+          }
+        } else {
+          setPartnerEntry(null)
+          setPartnerEntryError(null)
+        }
+      } else {
+        setPartnerEntryError('Could not refresh partner status right now.')
+      }
+
+      setPartnerEntryLoading(false)
+      setSaveUiState({ status: 'idle' })
     },
-    [refreshPartnerState, selectedDate, todayIso]
+    [partnerState.mode, selectedDate, todayIso]
   )
 
   function goPreviousDay() {
@@ -500,6 +595,7 @@ export function JournalEditor({
     <div className="relative flex min-h-screen flex-col">
       <AppHeader
         displayName={displayName}
+        journalTitle={journalTitle}
         avatarUrl={avatarUrl}
         dateLabel={selectedDateLabel}
         onPreviousDate={goPreviousDay}
@@ -638,10 +734,21 @@ export function JournalEditor({
               )}
             </div>
           )}
+
+          {journalEntryError ? (
+            <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">
+              {journalEntryError}
+            </p>
+          ) : null}
         </section>
 
         {partnerState.mode === 'couple' && partnerState.connection ? (
-          <PartnerEntryPanel connection={partnerState.connection} entry={partnerEntry} />
+          <PartnerEntryPanel
+            connection={partnerState.connection}
+            entry={partnerEntry}
+            isLoading={partnerEntryLoading}
+            errorMessage={partnerEntryError}
+          />
         ) : null}
       </main>
 
