@@ -21,6 +21,8 @@ import { OutgoingRequestSheet } from '@/app/components/outgoing-request-sheet'
 import { IncomingRequestsSheet } from '@/app/components/incoming-requests-sheet'
 import { PartnerEntryPanel } from '@/app/components/partner-entry-panel'
 import { MatchScreen } from '@/app/components/match-screen'
+import { OfflineBanner } from '@/app/components/offline-banner'
+import { useNetworkStatus } from '@/app/lib/network-status'
 
 const MIN_ROWS = 3
 const MAX_ROWS = 10
@@ -75,6 +77,8 @@ type JournalEditorProps = {
   initialPartnerState: PartnerStatePayload
   initialPartnerEntry: PartnerEntryPayload | null
   todayIso: string
+  initialOffline: boolean
+  initialLastSyncedAt?: string | null
 }
 
 function shuffleItems(items: string[]) {
@@ -181,8 +185,14 @@ export function JournalEditor({
   initialPartnerState,
   initialPartnerEntry,
   todayIso,
+  initialOffline,
+  initialLastSyncedAt = null,
 }: JournalEditorProps) {
   const router = useRouter()
+  const liveNetworkStatus = useNetworkStatus()
+  const networkStatus =
+    initialOffline && liveNetworkStatus !== 'offline' ? ('offline' as const) : liveNetworkStatus
+  const isOffline = networkStatus === 'offline'
   const initialItems = useMemo(
     () => normalizeItems(initialEntry.items.map((item) => item.text)),
     [initialEntry.items]
@@ -215,6 +225,7 @@ export function JournalEditor({
   const [incomingSheetOpen, setIncomingSheetOpen] = useState(false)
   const [matchBusy, setMatchBusy] = useState(false)
   const [matchError, setMatchError] = useState('')
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(initialLastSyncedAt)
 
   const pendingActionRef = useRef<null | (() => void)>(null)
   const loadRequestRef = useRef(0)
@@ -231,23 +242,36 @@ export function JournalEditor({
     partnerState.mode === 'couple' && partnerState.connection
       ? `${displayName} & ${partnerState.connection.partnerName}`
       : undefined
+  const partnerErrorForDisplay =
+    isOffline && !partnerEntry
+      ? "Partner updates are unavailable while you're offline."
+      : partnerEntryError
 
   const refreshPartnerEntryForSelectedDate = useCallback(
     async (entryDate: string) => {
+      if (isOffline) {
+        return
+      }
+
       try {
         const nextPartnerEntry = await loadPartnerEntryForDateAction(entryDate)
         setPartnerEntry(nextPartnerEntry)
         setPartnerEntryError(null)
+        setLastSyncedAt(new Date().toISOString())
       } catch {
         setPartnerEntry(null)
         setPartnerEntryError("Could not load your partner's entry for this day.")
       }
     },
-    []
+    [isOffline]
   )
 
   const refreshPartnerState = useCallback(
     async (entryDate: string, options?: { showLoading?: boolean }) => {
+      if (isOffline) {
+        return
+      }
+
       if (options?.showLoading) {
         setPartnerEntryLoading(true)
       }
@@ -260,6 +284,7 @@ export function JournalEditor({
       if (nextPartnerStateResult.status === 'fulfilled') {
         const nextState = nextPartnerStateResult.value
         setPartnerState(nextState)
+        setLastSyncedAt(new Date().toISOString())
 
         if (nextState.mode === 'couple') {
           if (nextPartnerEntryResult.status === 'fulfilled') {
@@ -281,7 +306,7 @@ export function JournalEditor({
         setPartnerEntryLoading(false)
       }
     },
-    []
+    [isOffline]
   )
 
   useEffect(() => {
@@ -312,7 +337,7 @@ export function JournalEditor({
   }, [])
 
   useEffect(() => {
-    if (partnerState.mode !== 'couple' || !partnerState.connection?.partnerId) {
+    if (isOffline || partnerState.mode !== 'couple' || !partnerState.connection?.partnerId) {
       return
     }
 
@@ -325,7 +350,7 @@ export function JournalEditor({
     return () => {
       window.clearInterval(intervalId)
     }
-  }, [partnerState.mode, partnerState.connection?.partnerId, refreshPartnerEntryForSelectedDate, selectedDate])
+  }, [isOffline, partnerState.mode, partnerState.connection?.partnerId, refreshPartnerEntryForSelectedDate, selectedDate])
 
   useEffect(() => {
     const shouldPoll =
@@ -333,7 +358,7 @@ export function JournalEditor({
       (partnerState.mode === 'individual' && !partnerState.outgoingRequest) ||
       (partnerState.mode === 'couple' && partnerState.matchAcknowledgmentPending)
 
-    if (!shouldPoll) {
+    if (isOffline || !shouldPoll) {
       return
     }
 
@@ -347,6 +372,7 @@ export function JournalEditor({
       window.clearInterval(intervalId)
     }
   }, [
+    isOffline,
     partnerState.mode,
     partnerState.outgoingRequest,
     partnerState.matchAcknowledgmentPending,
@@ -415,6 +441,7 @@ export function JournalEditor({
         setMode(shouldStartInEditMode(dateIso, todayIso, entry.exists) ? 'edit' : 'read')
         setPlaceholders(shuffleItems(PLACEHOLDERS))
         setJournalEntryError(null)
+        setLastSyncedAt(new Date().toISOString())
       } else {
         setLoadedItems([])
         setDraftRows(toDraftRows([]))
@@ -527,8 +554,28 @@ export function JournalEditor({
     })
   }
 
+  function handleInputFocus(index: number) {
+    window.setTimeout(() => {
+      const field = textareaRefs.current[index]
+      if (!field) {
+        return
+      }
+
+      const top = field.getBoundingClientRect().top + window.scrollY - 116
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    }, 30)
+  }
+
   async function handleSave() {
     if (!isDirty) {
+      return
+    }
+
+    if (isOffline) {
+      setSaveUiState({
+        status: 'error',
+        message: "You're offline right now. Reconnect to save your gratitude list.",
+      })
       return
     }
 
@@ -592,10 +639,11 @@ export function JournalEditor({
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-[100dvh] flex-col page-enter">
       <AppHeader
         displayName={displayName}
         journalTitle={journalTitle}
+        networkStatus={networkStatus}
         avatarUrl={avatarUrl}
         dateLabel={selectedDateLabel}
         onPreviousDate={goPreviousDay}
@@ -614,11 +662,18 @@ export function JournalEditor({
       />
 
       <main className="mx-auto w-full max-w-screen-sm flex-1 px-4 pb-10 pt-4">
+        <OfflineBanner visible={isOffline} />
+
         <section className="space-y-2">
           <h1 className="text-2xl font-bold text-neutral-900">What are three things about today you&apos;re grateful for?</h1>
           <p className="text-sm text-neutral-600">
             Tiny wins count. Silly wins count. Every little bright spot counts.
           </p>
+          {lastSyncedAt ? (
+            <p suppressHydrationWarning className="text-xs text-neutral-500">
+              Last synced {new Date(lastSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+            </p>
+          ) : null}
         </section>
 
         <section className="mt-6">
@@ -627,7 +682,11 @@ export function JournalEditor({
               {loadedItems.length > 0 ? (
                 <div className="space-y-3">
                   {loadedItems.map((item, index) => (
-                    <article key={`read-item-${index}`} className="flex items-start gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-neutral-200">
+                    <article
+                      key={`read-item-${index}`}
+                      className="fade-up-in flex items-start gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-neutral-200"
+                      style={{ animationDelay: `${index * 45}ms` }}
+                    >
                       <span
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                           BADGE_STYLES[index % BADGE_STYLES.length]
@@ -647,12 +706,12 @@ export function JournalEditor({
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={startEditMode}
-                disabled={isDateChanging}
-                className="min-h-11 rounded-xl bg-primary-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
-              >
+                <button
+                  type="button"
+                  onClick={startEditMode}
+                  disabled={isDateChanging}
+                  className="min-h-11 rounded-xl bg-primary-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+                >
                 Edit
               </button>
 
@@ -663,9 +722,10 @@ export function JournalEditor({
                 {draftRows.map((value, index) => (
                   <div
                     key={`draft-item-${index}`}
-                    className={`rounded-2xl bg-white p-3 shadow-sm ring-1 ring-neutral-200 ${
+                    className={`fade-up-in rounded-2xl bg-white p-3 shadow-sm ring-1 ring-neutral-200 ${
                       newRowIndex === index ? 'new-input-appear' : ''
                     }`}
+                    style={{ animationDelay: `${index * 40}ms` }}
                   >
                     <div className="flex items-start gap-3">
                       <span
@@ -690,6 +750,7 @@ export function JournalEditor({
                           onChange={(event) => handleInputChange(index, event.target.value)}
                           onKeyDown={(event) => handleInputKeyDown(index, event)}
                           onBlur={() => handleInputBlur(index)}
+                          onFocus={() => handleInputFocus(index)}
                           className="w-full resize-none rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
                           placeholder={placeholders[index % placeholders.length]}
                         />
@@ -720,10 +781,16 @@ export function JournalEditor({
                   onClick={() => {
                     void handleSave()
                   }}
-                  disabled={!isDirty || saveUiState.status === 'saving' || isDateChanging}
-                  className="min-h-11 flex-1 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+                  disabled={!isDirty || saveUiState.status === 'saving' || isDateChanging || isOffline}
+                  className="min-h-11 flex-1 rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
                 >
-                  {saveUiState.status === 'saving' ? 'Saving...' : saveUiState.status === 'saved' ? 'Saved' : 'Save'}
+                  {saveUiState.status === 'saving'
+                    ? 'Saving...'
+                    : isOffline
+                      ? 'Offline'
+                      : saveUiState.status === 'saved'
+                        ? 'Saved'
+                        : 'Save'}
                 </button>
               </div>
 
@@ -747,7 +814,7 @@ export function JournalEditor({
             connection={partnerState.connection}
             entry={partnerEntry}
             isLoading={partnerEntryLoading}
-            errorMessage={partnerEntryError}
+            errorMessage={partnerErrorForDisplay}
           />
         ) : null}
       </main>

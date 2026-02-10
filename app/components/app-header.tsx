@@ -6,6 +6,7 @@ import { ProfileMenu } from '@/app/components/profile-menu'
 type AppHeaderProps = {
   displayName: string
   journalTitle?: string
+  networkStatus?: 'online' | 'offline'
   avatarUrl?: string | null
   dateLabel?: string
   onPreviousDate?: () => void
@@ -45,6 +46,7 @@ function BellIcon() {
 export function AppHeader({
   displayName,
   journalTitle,
+  networkStatus = 'online',
   avatarUrl,
   dateLabel,
   onPreviousDate,
@@ -71,12 +73,14 @@ export function AppHeader({
   }, [])
 
   return (
-    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+    <header
+      className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-all duration-200 ${
+        isScrolled ? 'ios-frosted shadow-sm' : 'bg-transparent'
+      }`}
+    >
       <div
         className={`px-4 pb-3 transition-all duration-200 ${
-          isScrolled
-            ? 'border-b border-neutral-200/70 bg-neutral-50/90 shadow-sm backdrop-blur-md'
-            : 'bg-transparent'
+          isScrolled ? 'border-b border-neutral-200/60 bg-transparent' : 'bg-transparent'
         }`}
       >
         <div className="mx-auto w-full max-w-screen-sm">
@@ -84,6 +88,11 @@ export function AppHeader({
             <div className="min-w-0">
               <div className="mb-0.5 flex items-center gap-2">
                 <p className="text-sm font-medium text-neutral-500">Grateful</p>
+                {networkStatus === 'offline' ? (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
+                    Offline
+                  </span>
+                ) : null}
               </div>
               <p className="text-lg font-bold text-neutral-900">
                 {journalTitle ?? (displayName ? `${displayName}'s Journal` : 'Daily Journal')}
@@ -95,7 +104,7 @@ export function AppHeader({
                 <button
                   type="button"
                   onClick={onOutgoingRequestNotificationClick}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-amber-600 shadow-sm ring-1 ring-amber-200 transition hover:bg-amber-50"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-amber-600 shadow-sm ring-1 ring-amber-200 transition hover:bg-amber-50 active:scale-[0.97]"
                   aria-label="Open pending partner request"
                 >
                   <HourglassIcon />
@@ -106,7 +115,7 @@ export function AppHeader({
                 <button
                   type="button"
                   onClick={onIncomingRequestsNotificationClick}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm ring-1 ring-primary-200 transition hover:bg-primary-50"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-primary-600 shadow-sm ring-1 ring-primary-200 transition hover:bg-primary-50 active:scale-[0.97]"
                   aria-label="Open incoming partner requests"
                 >
                   <BellIcon />
@@ -123,12 +132,16 @@ export function AppHeader({
           </div>
 
           {dateLabel && onPreviousDate && onNextDate ? (
-            <div className="mt-3 flex min-h-11 items-center justify-between rounded-2xl bg-white/90 px-2 shadow-sm ring-1 ring-neutral-200">
+            <div
+              className={`mt-3 flex min-h-11 items-center justify-between rounded-2xl px-2 shadow-sm ring-1 ring-neutral-200 ${
+                isScrolled ? 'ios-frosted-soft' : 'bg-white/90'
+              }`}
+            >
                 <button
                   type="button"
                   onClick={onPreviousDate}
                   disabled={isDateNavigationBusy}
-                  className="min-h-11 min-w-11 rounded-xl px-3 text-lg font-semibold text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300"
+                  className="min-h-11 min-w-11 rounded-xl px-3 text-lg font-semibold text-neutral-700 transition hover:bg-neutral-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-neutral-300"
                   aria-label="Go to previous day"
                 >
                 &lt;
@@ -141,7 +154,9 @@ export function AppHeader({
                     aria-hidden="true"
                   />
                 ) : null}
-                <span>{dateLabel}</span>
+                <span key={dateLabel} className="date-label-swap">
+                  {dateLabel}
+                </span>
               </div>
 
               {isDateNavigationBusy ? (
@@ -151,7 +166,7 @@ export function AppHeader({
                   type="button"
                   onClick={onNextDate}
                   disabled={!canGoNextDate}
-                  className="min-h-11 min-w-11 rounded-xl px-3 text-lg font-semibold text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300"
+                  className="min-h-11 min-w-11 rounded-xl px-3 text-lg font-semibold text-neutral-700 transition hover:bg-neutral-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-neutral-300"
                   aria-label="Go to next day"
                 >
                   &gt;

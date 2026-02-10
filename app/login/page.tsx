@@ -172,7 +172,7 @@ export default function LoginPage() {
   }, [isVerifyStep, token.length])
 
   return (
-    <main className="mx-auto flex w-full max-w-screen-sm flex-1 flex-col px-4 pb-8 pt-16">
+    <main className="page-enter mx-auto flex w-full max-w-screen-sm flex-1 flex-col px-4 pb-8 pt-16">
       <header>
         <p className="text-sm font-medium text-neutral-500">Grateful</p>
         <h1 className="mt-1 text-4xl font-bold text-neutral-900">Welcome back</h1>

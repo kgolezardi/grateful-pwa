@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Grateful** is a mobile-first Progressive Web App (PWA) for daily gratitude journaling, designed for individuals or couples. Users answer the daily prompt "What are three things about today you're grateful for?" and can optionally connect with a partner to view each other's entries.
 
-**Current Status:** Phase 6 complete (partner entries + visibility). Phase 1-6 are complete. See `docs/plan-phase6.md` and `docs/PHASE6-COMPLETE.md` for details.
+**Current Status:** Phase 7 complete (polish, animations, and PWA hardening). Phase 1-7 are complete. See `docs/plan-phase7.md` and `docs/PHASE7-COMPLETE.md` for details.
 
 ## Development Commands
 
@@ -42,7 +42,7 @@ The dev server runs on `http://localhost:3000`.
 - **UI:** React 19, Tailwind CSS 4, Inter font
 - **Backend:** Supabase (PostgreSQL + Auth + Storage)
 - **Language:** TypeScript
-- **PWA:** Native Next.js support (manifest + service worker stub)
+- **PWA:** Native Next.js support (manifest + hardened service worker caching + offline-aware UI)
 
 ## Architecture
 
@@ -272,8 +272,13 @@ Custom theme in `app/globals.css` using `@theme` directive:
 ### PWA Setup
 
 - **Manifest:** `app/manifest.ts` exports `MetadataRoute.Manifest`
-- **Service Worker:** `public/sw.js` (stub for Phase 1; full offline support in Phase 7)
+- **Service Worker:** `public/sw.js` (Phase 7 hardened)
+  - Versioned caches: `APP_SHELL_CACHE`, `RUNTIME_CACHE`, `SW_VERSION`
+  - App-shell precache for core routes/assets
+  - Network-first for navigations, cache-first for static assets, network-only for Supabase/write paths
+  - Message protocol supports `GET_VERSION` and `SKIP_WAITING`
 - **Registration:** `app/components/service-worker-registrar.tsx` client component
+  - Handles SW update lifecycle signals without forcing immediate reload
 - **iOS Support:** `appleWebApp` metadata in `app/layout.tsx`
 - **Status Bar Integration:** keep `appleWebApp.statusBarStyle = 'black-translucent'` and `viewport.themeColor` aligned with top halo so iOS standalone does not show a white seam at the top
 
@@ -288,7 +293,7 @@ The project follows a 7-phase plan (see `docs/plan.md`):
 5. ✅ **Partner Matching** — Two-way handshake, accept/decline/withdraw, indicators, settings + onboarding partner actions
 5.1 ✅ **Partner Prompt + Match Acknowledgment** — onboarding partner prompt redesign, full-screen outcomes, persistent per-user match acknowledgment
 6. ✅ **Partner Entries & Visibility** — Complete (couple title + synchronized loading + partner panel polish + visibility semantics verification)
-7. 🔲 **Polish & PWA Hardening** — Animations, offline support, iOS refinements
+7. ✅ **Polish & PWA Hardening** — Complete (animations, offline support, iOS refinements, PWA caching hardening)
 
 ## Key Design Decisions
 
@@ -342,6 +347,7 @@ app/
     page.tsx                     # Settings route
   components/
     service-worker-registrar.tsx # PWA service worker registration
+    offline-banner.tsx           # Global offline notice for journal screens
     avatar-uploader.tsx          # Reusable avatar picker/uploader UI
     app-header.tsx               # Sticky app chrome
     profile-menu.tsx             # Avatar-triggered menu
@@ -351,6 +357,8 @@ app/
     outgoing-request-sheet.tsx   # Pending outgoing-request notification sheet
     incoming-requests-sheet.tsx  # Incoming-requests notification sheet
     partner-entry-panel.tsx      # Partner entry section on journal page
+  lib/
+    network-status.ts            # Online/offline state hook for client UI
 
 lib/
   supabase/
@@ -385,12 +393,14 @@ docs/
   plan-phase4.md                 # Phase 4 detailed plan
   plan-phase5.md                 # Phase 5 + 5.1 detailed plan
   plan-phase6.md                 # Phase 6 detailed plan
+  plan-phase7.md                 # Phase 7 detailed plan
   PHASE1-COMPLETE.md             # Phase 1 completion checklist
   PHASE2-COMPLETE.md             # Phase 2 completion checklist
   PHASE3-COMPLETE.md             # Phase 3 completion checklist
   PHASE4-COMPLETE.md             # Phase 4 completion checklist
   PHASE5-COMPLETE.md             # Phase 5 completion checklist
   PHASE6-COMPLETE.md             # Phase 6 status tracker
+  PHASE7-COMPLETE.md             # Phase 7 status tracker
 ```
 
 ## Environment Variables
@@ -405,11 +415,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
 
 ## Next Steps
 
-As Phase 7 work begins:
+Post-Phase 7 guardrails:
 1. Keep Phase 6 couple-mode behavior stable (couple title, synchronized loading, partial-failure handling, partner panel placement)
-2. Confirm polling-only refresh behavior remains consistent for incoming/outgoing/match updates and partner-entry updates
+2. Keep polling-only refresh behavior consistent for incoming/outgoing/match updates and partner-entry updates
 3. Keep reciprocal matching, privacy-safe requester behavior, and match-ack overlay behavior intact
 4. Preserve established UX decisions (sticky chrome, explicit save, read/edit modes)
+5. Preserve Phase 7 offline behavior (read-focused fallback, disabled saves while offline, explicit offline messaging)
 
 ## Mobile-First Design Principles
 
@@ -464,3 +475,17 @@ This is an iPhone-focused PWA:
 10. **Current product preference: polling over subscriptions for journal/connection live refresh**
    - Do not reintroduce client realtime subscriptions for partner connections or journal entries unless explicitly requested.
    - Keep polling visibility-aware (visible tab checks) and scoped to relevant partner/journal states.
+
+11. **Hydration mismatches from locale/time and online state**
+   - Do not derive initial SSR markup from browser-only state like `navigator.onLine`.
+   - For online/offline UI, prefer `useSyncExternalStore` with a stable server snapshot.
+   - For locale-dependent timestamps (`toLocaleTimeString`), use `suppressHydrationWarning` or defer client-only formatting.
+
+12. **iOS sticky-header/halo behavior is scroll-state sensitive**
+   - Required behavior: at top, header is transparent so page halo is visible; once scrolled, header becomes frosted/opaque enough to prevent content bleed.
+   - Keep iOS top safe-area and app header in the same transparency mode while scrolled.
+   - Avoid adding fixed opaque backgrounds to the centered app column (`main`) to patch header issues; this creates desktop overlay artifacts.
+
+13. **iOS frosted glass requires WebKit-aware styles**
+   - Tailwind backdrop utilities alone may appear weaker in iOS standalone PWA than desktop.
+   - Use explicit `-webkit-backdrop-filter` alongside `backdrop-filter` (see `.ios-frosted` and `.ios-frosted-soft` in `app/globals.css`) when tuning glass effects.

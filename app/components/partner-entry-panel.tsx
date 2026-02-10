@@ -41,7 +41,7 @@ export function PartnerEntryPanel({
   errorMessage = null,
 }: PartnerEntryPanelProps) {
   return (
-    <section className="mt-8 space-y-3">
+    <section className="mt-8 space-y-3 fade-up-in">
       <div className="flex items-center gap-2">
         <div className="h-8 w-8 overflow-hidden rounded-full border border-neutral-200 bg-white shadow-sm">
           {connection.partnerAvatarUrl ? (
@@ -72,7 +72,8 @@ export function PartnerEntryPanel({
           {entry.items.map((item, index) => (
             <article
               key={`partner-item-${index}`}
-              className="flex items-start gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-neutral-200"
+              className="fade-up-in flex items-start gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-neutral-200"
+              style={{ animationDelay: `${index * 45}ms` }}
             >
               <span
                 className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${

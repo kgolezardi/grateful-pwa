@@ -16,6 +16,8 @@ export type JournalEntryPayload = {
   entryDate: string
   items: JournalItem[]
   exists: boolean
+  isOffline?: boolean
+  staleAt?: string | null
 }
 
 export type UpsertJournalEntryInput = {

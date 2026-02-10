@@ -92,6 +92,18 @@ body {
   .match-heart-icon {
     animation: none;
   }
+
+  .page-enter {
+    animation: none;
+  }
+
+  .fade-up-in {
+    animation: none;
+  }
+
+  .date-label-swap {
+    animation: none;
+  }
 }
 
 input,
@@ -172,5 +184,80 @@ select {
 
   60% {
     box-shadow: 0 0 0 14px rgba(244, 63, 94, 0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 280ms ease-out both;
+}
+
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up-in {
+  animation: fade-up-in 260ms ease-out both;
+}
+
+@keyframes fade-up-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.date-label-swap {
+  display: inline-block;
+  animation: date-label-swap 160ms ease-out both;
+}
+
+.ios-frosted {
+  background-color: rgba(249, 250, 251, 0.2);
+  -webkit-backdrop-filter: blur(28px) saturate(210%);
+  backdrop-filter: blur(28px) saturate(210%);
+}
+
+.ios-frosted-soft {
+  background-color: rgba(255, 255, 255, 0.38);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  backdrop-filter: blur(18px) saturate(185%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ios-frosted {
+    background-color: rgba(249, 250, 251, 0.78);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+
+  .ios-frosted-soft {
+    background-color: rgba(255, 255, 255, 0.86);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+}
+
+@keyframes date-label-swap {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

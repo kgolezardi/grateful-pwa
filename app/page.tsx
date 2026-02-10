@@ -82,6 +82,8 @@ export default async function Home() {
     entryDate: todayIso,
     items: parseItems(entryResult.data?.items),
     exists: Boolean(entryResult.data),
+    isOffline: false,
+    staleAt: new Date().toISOString(),
   }
 
   return (
@@ -92,6 +94,8 @@ export default async function Home() {
       initialPartnerState={initialPartnerState}
       initialPartnerEntry={initialPartnerEntry}
       todayIso={todayIso}
+      initialOffline={false}
+      initialLastSyncedAt={new Date().toISOString()}
     />
   )
 }
