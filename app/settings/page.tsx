@@ -19,7 +19,7 @@ export default async function SettingsPage() {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect('/login')
+    redirect('/intro')
   }
 
   const { data: profile, error } = await supabase

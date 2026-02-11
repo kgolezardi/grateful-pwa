@@ -52,7 +52,7 @@ export default async function Home() {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect('/login')
+    redirect('/intro')
   }
 
   const { data: profile, error } = await supabase

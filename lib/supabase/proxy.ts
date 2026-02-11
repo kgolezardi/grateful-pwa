@@ -51,11 +51,22 @@ export async function updateSession(request: NextRequest) {
 
   const isLoginPath = pathname.startsWith('/login')
   const isAuthPath = pathname.startsWith('/auth')
+  const isIntroPath = pathname.startsWith('/intro')
   const isOnboardingPath = pathname.startsWith('/onboarding')
+  const source = request.nextUrl.searchParams.get('src')
+  const hasEmailQuery = request.nextUrl.searchParams.has('email')
+  const isAllowedLoginSource = source === 'intro-cta' || source === 'intro-end'
+  const canViewLoginWhileSignedOut = hasEmailQuery || isAllowedLoginSource
 
-  if (!user && !isLoginPath && !isAuthPath) {
+  if (!user && isLoginPath && !canViewLoginWhileSignedOut) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    url.pathname = '/intro'
+    return NextResponse.redirect(url)
+  }
+
+  if (!user && !isIntroPath && !isAuthPath && !isLoginPath) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/intro'
     return NextResponse.redirect(url)
   }
 
@@ -63,7 +74,7 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse
   }
 
-  if (isLoginPath) {
+  if (isLoginPath || isIntroPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
     return NextResponse.redirect(url)
