@@ -43,7 +43,7 @@ export function PartnerEntryPanel({
   errorMessage = null,
 }: PartnerEntryPanelProps) {
   const [dismissedToastKey, setDismissedToastKey] = useState<string | null>(null)
-  const toastKey = errorMessage ? `error:${errorMessage}` : null
+  const errorToastMessage = errorMessage?.trim() ? errorMessage : null
 
   return (
     <>
@@ -115,12 +115,12 @@ export function PartnerEntryPanel({
         )}
       </section>
 
-      {toastKey && dismissedToastKey !== toastKey ? (
+      {errorToastMessage && dismissedToastKey !== `error:${errorToastMessage}` ? (
         <Toast
-          message={errorMessage}
+          message={errorToastMessage}
           variant="error"
           onDismiss={() => {
-            setDismissedToastKey(toastKey)
+            setDismissedToastKey(`error:${errorToastMessage}`)
           }}
         />
       ) : null}
